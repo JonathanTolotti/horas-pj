@@ -1,77 +1,89 @@
-<x-guest-layout>
-    <div class="mb-7">
-        <h2 class="text-xl font-bold dark:text-white text-gray-900">Crie sua conta</h2>
-        <p class="text-sm dark:text-slate-400 text-slate-500 mt-1">Comece grátis, sem cartão de crédito</p>
+<x-guest-layout title="Criar conta">
+    <div class="au-head">
+        <h2>Crie sua conta</h2>
+        <p>Comece grátis, sem cartão de crédito.</p>
     </div>
 
-    <form id="register-form" method="POST" action="{{ route('register') }}" class="space-y-4">
+    <form id="register-form" method="POST" action="{{ route('register') }}" class="au-form">
         @csrf
 
-        <div>
-            <label for="name" class="block text-sm font-medium dark:text-slate-300 text-slate-600 mb-1.5">Nome completo</label>
-            <input id="name" type="text" name="name" value="{{ old('name') }}" required autofocus autocomplete="name"
-                class="w-full dark:bg-white/[0.05] dark:border-white/[0.10] dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20 bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20 border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors" />
-            <x-input-error :messages="$errors->get('name')" class="mt-1.5" />
+        <div class="au-field">
+            <label for="name">Nome completo</label>
+            <input id="name" class="au-input" type="text" name="name" value="{{ old('name') }}" required autofocus autocomplete="name"
+                   @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
+            <x-input-error :messages="$errors->get('name')" class="au-error" id="name-error" />
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
-            <div>
-                <label for="phone" class="block text-sm font-medium dark:text-slate-300 text-slate-600 mb-1.5">Telefone</label>
-                <input id="phone" type="tel" name="phone" value="{{ old('phone') }}" required autocomplete="tel" placeholder="(11) 99999-9999"
-                    class="w-full dark:bg-white/[0.05] dark:border-white/[0.10] dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20 bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20 border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors" />
-                <x-input-error :messages="$errors->get('phone')" class="mt-1.5" />
+        <div class="au-grid2">
+            <div class="au-field">
+                <label for="phone">Telefone</label>
+                <input id="phone" class="au-input" type="tel" name="phone" value="{{ old('phone') }}" required autocomplete="tel"
+                       inputmode="tel" placeholder="(11) 99999-9999" maxlength="15"
+                       @error('phone') aria-invalid="true" aria-describedby="phone-error" @enderror>
+                <x-input-error :messages="$errors->get('phone')" class="au-error" id="phone-error" />
             </div>
 
-            <div>
-                <label for="tax_id" class="block text-sm font-medium dark:text-slate-300 text-slate-600 mb-1.5">CPF ou CNPJ</label>
-                <input id="tax_id" type="text" name="tax_id" value="{{ old('tax_id') }}" required placeholder="000.000.000-00"
-                    class="w-full dark:bg-white/[0.05] dark:border-white/[0.10] dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20 bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20 border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors" />
-                <x-input-error :messages="$errors->get('tax_id')" class="mt-1.5" />
+            <div class="au-field">
+                <label for="tax_id">CPF ou CNPJ</label>
+                <input id="tax_id" class="au-input" type="text" name="tax_id" value="{{ old('tax_id') }}" required
+                       inputmode="numeric" placeholder="000.000.000-00" maxlength="18"
+                       @error('tax_id') aria-invalid="true" aria-describedby="tax_id-error" @enderror>
+                <x-input-error :messages="$errors->get('tax_id')" class="au-error" id="tax_id-error" />
             </div>
         </div>
 
-        <div>
-            <label for="email" class="block text-sm font-medium dark:text-slate-300 text-slate-600 mb-1.5">E-mail</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="username" placeholder="seu@email.com"
-                class="w-full dark:bg-white/[0.05] dark:border-white/[0.10] dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20 bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20 border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors" />
-            <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
+        <div class="au-field">
+            <label for="email">E-mail</label>
+            <input id="email" class="au-input" type="email" name="email" value="{{ old('email') }}" required autocomplete="username"
+                   inputmode="email" placeholder="seu@email.com"
+                   @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
+            <x-input-error :messages="$errors->get('email')" class="au-error" id="email-error" />
         </div>
 
-        <div>
-            <label for="password" class="block text-sm font-medium dark:text-slate-300 text-slate-600 mb-1.5">Senha</label>
-            <input id="password" type="password" name="password" required autocomplete="new-password"
-                class="w-full dark:bg-white/[0.05] dark:border-white/[0.10] dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20 bg-slate-50 border-slate-300 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500/20 border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors" />
-            <x-input-error :messages="$errors->get('password')" class="mt-1.5" />
+        <div class="au-field">
+            <label for="password">Senha</label>
+            <div class="au-pass">
+                <input id="password" class="au-input" type="password" name="password" required autocomplete="new-password"
+                       aria-describedby="password-hint @error('password') password-error @enderror"
+                       @error('password') aria-invalid="true" @enderror>
+                <button type="button" aria-label="Mostrar senha" aria-pressed="false">
+                    <svg class="show-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="hide-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2M9.9 5.2A10 10 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.1M6.1 6.1C3.5 7.9 2 12 2 12s3.5 7 10 7a9.8 9.8 0 005.1-1.4"/></svg>
+                </button>
+            </div>
+            <p class="au-hint" id="password-hint">Use pelo menos 8 caracteres.</p>
+            <x-input-error :messages="$errors->get('password')" class="au-error" id="password-error" />
         </div>
 
-        <div>
-            <label for="password_confirmation" class="block text-sm font-medium dark:text-slate-300 text-slate-600 mb-1.5">Confirmar senha</label>
-            <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"
-                class="w-full dark:bg-white/[0.05] dark:border-white/[0.10] dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20 bg-slate-50 border-slate-300 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500/20 border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-1.5" />
+        <div class="au-field">
+            <label for="password_confirmation">Confirmar senha</label>
+            <div class="au-pass">
+                <input id="password_confirmation" class="au-input" type="password" name="password_confirmation" required autocomplete="new-password"
+                       @error('password_confirmation') aria-invalid="true" aria-describedby="password_confirmation-error" @enderror>
+                <button type="button" aria-label="Mostrar senha" aria-pressed="false">
+                    <svg class="show-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="hide-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2M9.9 5.2A10 10 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.1M6.1 6.1C3.5 7.9 2 12 2 12s3.5 7 10 7a9.8 9.8 0 005.1-1.4"/></svg>
+                </button>
+            </div>
+            <x-input-error :messages="$errors->get('password_confirmation')" class="au-error" id="password_confirmation-error" />
         </div>
 
         <input type="hidden" name="g-recaptcha-response" id="g-recaptcha-response-register">
-        <x-input-error :messages="$errors->get('g-recaptcha-response')" class="mb-1" />
+        <x-input-error :messages="$errors->get('g-recaptcha-response')" class="au-error" />
 
-        <button type="submit"
-            class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm text-white mt-2 transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 dark:focus:ring-offset-transparent"
-            style="background: linear-gradient(135deg, #0891b2, #059669);">
-            Criar conta grátis
-        </button>
+        <button type="submit" class="au-submit" id="register-submit">Criar conta grátis</button>
 
-        <p class="text-center text-sm dark:text-slate-500 text-slate-400">
-            Já tem conta?
-            <a href="{{ route('login') }}" class="dark:text-cyan-400 text-cyan-600 font-medium hover:underline">Entrar</a>
+        <p class="au-alt">
+            Já tem conta?<a href="{{ route('login') }}" class="au-link">Entrar</a>
         </p>
     </form>
 
     @if(config('services.recaptcha.site_key'))
-    <p class="mt-4 text-center text-xs dark:text-slate-600 text-slate-400">
-        Protegido pelo reCAPTCHA —
-        <a href="https://policies.google.com/privacy" target="_blank" class="underline">Privacidade</a> e
-        <a href="https://policies.google.com/terms" target="_blank" class="underline">Termos</a> do Google.
-    </p>
+        <p class="au-legal">
+            Protegido pelo reCAPTCHA:
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade</a> e
+            <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Termos</a> do Google.
+        </p>
     @endif
 
     @push('scripts')
@@ -101,18 +113,23 @@
             e.target.value = v;
         });
 
-        @if(config('services.recaptcha.site_key'))
-        document.getElementById('register-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const form = this;
-            grecaptcha.ready(function() {
-                grecaptcha.execute('{{ config('services.recaptcha.site_key') }}', {action: 'register'}).then(function(token) {
-                    document.getElementById('g-recaptcha-response-register').value = token;
-                    form.submit();
+        (function () {
+            const form = document.getElementById('register-form');
+            const btn = document.getElementById('register-submit');
+            form.addEventListener('submit', function(e) {
+                btn.disabled = true;
+                btn.textContent = 'Criando sua conta…';
+                @if(config('services.recaptcha.site_key'))
+                e.preventDefault();
+                grecaptcha.ready(function() {
+                    grecaptcha.execute('{{ config('services.recaptcha.site_key') }}', {action: 'register'}).then(function(token) {
+                        document.getElementById('g-recaptcha-response-register').value = token;
+                        form.submit();
+                    });
                 });
+                @endif
             });
-        });
-        @endif
+        })();
     </script>
     @endpush
 </x-guest-layout>
