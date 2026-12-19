@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreOnCallRequest extends FormRequest
 {
@@ -16,7 +17,8 @@ class StoreOnCallRequest extends FormRequest
         return [
             'start_datetime' => 'required|date',
             'end_datetime' => 'required|date|after:start_datetime',
-            'project_id' => 'nullable|exists:projects,id',
+            // Só projetos do próprio usuário
+            'project_id' => ['nullable', Rule::exists('projects', 'id')->where('user_id', $this->user()?->id)],
             'hourly_rate' => 'nullable|numeric|min:0',
             'description' => 'nullable|string|max:1000',
         ];

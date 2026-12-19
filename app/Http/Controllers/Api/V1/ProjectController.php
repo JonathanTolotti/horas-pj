@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\ProjectResource;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,7 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get();
 
-        return response()->json(['data' => $projects]);
+        return response()->json(['data' => ProjectResource::collection($projects)]);
     }
 
     public function store(StoreProjectRequest $request): JsonResponse
@@ -31,7 +32,7 @@ class ProjectController extends Controller
 
         $project = Project::create(array_merge($data, ['user_id' => $user->id]));
 
-        return response()->json(['data' => $project], 201);
+        return (new ProjectResource($project))->response()->setStatusCode(201);
     }
 
     public function update(StoreProjectRequest $request, int $id): JsonResponse
@@ -46,7 +47,7 @@ class ProjectController extends Controller
 
         $project->update($data);
 
-        return response()->json(['data' => $project->fresh()]);
+        return response()->json(['data' => new ProjectResource($project->fresh())]);
     }
 
     public function destroy(Request $request, int $id): JsonResponse

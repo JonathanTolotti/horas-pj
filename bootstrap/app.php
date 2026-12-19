@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'two_factor' => \App\Http\Middleware\EnsureTwoFactorAuthenticated::class,
             'ability'    => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
             'abilities'  => \Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,
+            'verified.api' => \App\Http\Middleware\EnsureEmailIsVerifiedApi::class,
         ]);
 
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureTwoFactorAuthenticated::class);
@@ -37,6 +38,24 @@ return Application::configure(basePath: dirname(__DIR__))
     ->booted(function () {
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
+        // App mobile: login, 2FA e recuperação de senha (por IP)
+        RateLimiter::for('mobile-auth', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
+        // App mobile: cadastro sem reCAPTCHA, compensado por limite por IP
+        RateLimiter::for('mobile-register', function (Request $request) {
+            return Limit::perHour(3)->by($request->ip());
+        });
+
+        // App mobile: reenvio do e-mail de confirmação (1 por minuto por usuário)
+        RateLimiter::for('mobile-verification', function (Request $request) {
+            return Limit::perMinute(1)->by($request->user()?->id ?: $request->ip())
+                ->response(fn () => response()->json([
+                    'message' => 'Aguarde um minuto antes de pedir um novo e-mail de confirmação.',
+                ], 429));
         });
     })
     ->create();

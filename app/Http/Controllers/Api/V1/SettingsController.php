@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\SettingResource;
 use App\Http\Requests\UpdateSettingsRequest;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +15,7 @@ class SettingsController extends Controller
     {
         $settings = Setting::forUser($request->user()->id);
 
-        return response()->json(['data' => $settings]);
+        return response()->json(['data' => new SettingResource($settings)]);
     }
 
     public function update(UpdateSettingsRequest $request): JsonResponse
@@ -22,6 +23,6 @@ class SettingsController extends Controller
         $settings = Setting::forUser($request->user()->id);
         $settings->update($request->validated());
 
-        return response()->json(['data' => $settings->fresh()]);
+        return response()->json(['data' => new SettingResource($settings->fresh())]);
     }
 }

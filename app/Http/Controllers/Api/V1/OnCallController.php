@@ -4,81 +4,82 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOnCallRequest;
+use App\Http\Resources\Api\OnCallPeriodResource;
 use App\Models\OnCallPeriod;
+use App\Services\OnCallService;
 use App\Services\TimeCalculatorService;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class OnCallController extends Controller
 {
-    public function __construct(private TimeCalculatorService $calculator) {}
+    public function __construct(
+        private TimeCalculatorService $calculator,
+        private OnCallService $onCall,
+    ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $month   = $request->query('month', now()->format('Y-m'));
-        $periods = OnCallPeriod::forUser($request->user()->id)
-            ->forMonth($month)
+        $userId = $request->user()->id;
+        $month  = $request->query('month', $this->calculator->getCurrentPeriod($userId));
+
+        $periods = OnCallPeriod::forUser($userId)
+            ->forMonth($month, $this->calculator->getCycleDay($userId))
             ->with('project')
             ->orderBy('start_datetime', 'desc')
             ->get();
 
-        return response()->json(['data' => $periods]);
+        return OnCallPeriodResource::collection($periods);
     }
 
     public function store(StoreOnCallRequest $request): JsonResponse
     {
-        $data   = $request->validated();
-        $start  = Carbon::parse($data['start_datetime']);
-        $end    = Carbon::parse($data['end_datetime']);
-        $total  = round($start->diffInMinutes($end) / 60, 2);
+        $period = $this->onCall->create($request->user()->id, $request->validated());
 
-        $period = OnCallPeriod::create([
-            'user_id'         => $request->user()->id,
-            'project_id'      => $data['project_id'] ?? null,
-            'start_datetime'  => $data['start_datetime'],
-            'end_datetime'    => $data['end_datetime'],
-            'hourly_rate'     => $data['hourly_rate'],
-            'total_hours'     => $total,
-            'worked_hours'    => 0,
-            'on_call_hours'   => $total,
-            'month_reference' => substr($data['start_datetime'], 0, 7),
-            'description'     => $data['description'] ?? null,
-        ]);
-
-        return response()->json(['data' => $period->fresh(['project'])], 201);
+        return (new OnCallPeriodResource($period))->response()->setStatusCode(201);
     }
 
-    public function update(StoreOnCallRequest $request, int $id): JsonResponse
+    public function update(StoreOnCallRequest $request, int $id): OnCallPeriodResource
     {
         $period = OnCallPeriod::forUser($request->user()->id)->findOrFail($id);
-        $data   = $request->validated();
-        $start  = Carbon::parse($data['start_datetime']);
-        $end    = Carbon::parse($data['end_datetime']);
-        $total  = round($start->diffInMinutes($end) / 60, 2);
 
-        $period->update(array_merge($data, [
-            'total_hours'   => $total,
-            'on_call_hours' => max($total - $period->worked_hours, 0),
-        ]));
-
-        return response()->json(['data' => $period->fresh(['project'])]);
+        return new OnCallPeriodResource($this->onCall->update($period, $request->validated()));
     }
 
     public function destroy(Request $request, int $id): JsonResponse
     {
         $period = OnCallPeriod::forUser($request->user()->id)->findOrFail($id);
-        $period->delete();
+        $this->onCall->delete($period);
 
         return response()->json(['message' => 'Período de sobreaviso excluído com sucesso.']);
     }
 
+    public function recalculate(Request $request): JsonResponse
+    {
+        $userId = $request->user()->id;
+        $month  = $request->query('month', $this->calculator->getCurrentPeriod($userId));
+
+        $count = $this->onCall->recalculate($userId, $month);
+
+        return response()->json([
+            'message' => 'Sobreaviso recalculado.',
+            'data' => ['month' => $month, 'periods_updated' => $count],
+        ]);
+    }
+
     public function stats(Request $request): JsonResponse
     {
-        $user  = $request->user();
-        $month = $request->query('month', now()->format('Y-m'));
-        $stats = $this->calculator->getOnCallStats($user->id, $month);
+        $userId = $request->user()->id;
+        $month  = $request->query('month', $this->calculator->getCurrentPeriod($userId));
+        $stats  = $this->calculator->getOnCallStats($userId, $month);
 
-        return response()->json(['data' => $stats]);
+        return response()->json([
+            'data' => [
+                'total_on_call_hours' => (float) $stats['total_on_call_hours'],
+                'total_on_call_revenue' => (float) $stats['total_on_call_revenue'],
+                'periods_count' => (int) $stats['periods_count'],
+            ],
+        ]);
     }
 }

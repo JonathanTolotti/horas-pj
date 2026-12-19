@@ -6,6 +6,7 @@ use App\Http\Requests\StoreOnCallRequest;
 use App\Models\OnCallPeriod;
 use App\Models\Setting;
 use App\Models\TimeEntry;
+use App\Services\OnCallService;
 use App\Services\TimeCalculatorService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -39,90 +40,39 @@ class OnCallController extends Controller
         ]);
     }
 
-    public function store(StoreOnCallRequest $request): JsonResponse
+    public function store(StoreOnCallRequest $request, OnCallService $onCallService): JsonResponse
     {
-        $validated = $request->validated();
-        $userId = Auth::id();
-
-        // Se não informar taxa, usa a configuração padrão
-        if (empty($validated['hourly_rate'])) {
-            $settings = Setting::forUser($userId);
-            $validated['hourly_rate'] = $settings->on_call_hourly_rate ?? ($settings->hourly_rate / 3);
-        }
-
-        $startDatetime = Carbon::parse($validated['start_datetime']);
-        $endDatetime = Carbon::parse($validated['end_datetime']);
-
-        $totalHours = round($startDatetime->diffInSeconds($endDatetime) / 3600, 2);
-
-        $period = OnCallPeriod::create([
-            'user_id' => $userId,
-            'project_id' => $validated['project_id'] ?? null,
-            'start_datetime' => $startDatetime,
-            'end_datetime' => $endDatetime,
-            'hourly_rate' => $validated['hourly_rate'],
-            'total_hours' => $totalHours,
-            'worked_hours' => 0,
-            'on_call_hours' => $totalHours,
-            'month_reference' => $startDatetime->format('Y-m'),
-            'description' => $validated['description'] ?? null,
-        ]);
-
-        // Vincular lançamentos existentes que estão dentro do período
-        $this->linkExistingEntries($period);
+        $period = $onCallService->create(Auth::id(), $request->validated());
 
         return response()->json([
             'success' => true,
             'message' => 'Período de sobreaviso criado com sucesso.',
-            'period' => $period->load('project'),
+            'period' => $period,
         ]);
     }
 
-    public function update(StoreOnCallRequest $request, OnCallPeriod $onCall): JsonResponse
+    public function update(StoreOnCallRequest $request, OnCallPeriod $onCall, OnCallService $onCallService): JsonResponse
     {
         if ($onCall->user_id !== Auth::id()) {
             return response()->json(['success' => false, 'message' => 'Não autorizado.'], 403);
         }
 
-        $validated = $request->validated();
-        $startDatetime = Carbon::parse($validated['start_datetime']);
-        $endDatetime = Carbon::parse($validated['end_datetime']);
-
-        $totalHours = round($startDatetime->diffInSeconds($endDatetime) / 3600, 2);
-
-        // Desvincular lançamentos anteriores
-        TimeEntry::where('on_call_period_id', $onCall->id)->update(['on_call_period_id' => null]);
-
-        $onCall->update([
-            'project_id' => $validated['project_id'] ?? null,
-            'start_datetime' => $startDatetime,
-            'end_datetime' => $endDatetime,
-            'hourly_rate' => $validated['hourly_rate'] ?? $onCall->hourly_rate,
-            'total_hours' => $totalHours,
-            'month_reference' => $startDatetime->format('Y-m'),
-            'description' => $validated['description'] ?? null,
-        ]);
-
-        // Revincular lançamentos
-        $this->linkExistingEntries($onCall);
+        $period = $onCallService->update($onCall, $request->validated());
 
         return response()->json([
             'success' => true,
             'message' => 'Período de sobreaviso atualizado com sucesso.',
-            'period' => $onCall->fresh()->load('project'),
+            'period' => $period,
         ]);
     }
 
-    public function destroy(OnCallPeriod $onCall): JsonResponse
+    public function destroy(OnCallPeriod $onCall, OnCallService $onCallService): JsonResponse
     {
         if ($onCall->user_id !== Auth::id()) {
             return response()->json(['success' => false, 'message' => 'Não autorizado.'], 403);
         }
 
-        // Desvincular lançamentos
-        TimeEntry::where('on_call_period_id', $onCall->id)->update(['on_call_period_id' => null]);
-
-        $onCall->delete();
+        $onCallService->delete($onCall);
 
         return response()->json([
             'success' => true,
@@ -141,39 +91,6 @@ class OnCallController extends Controller
             'success' => true,
             'stats' => $stats,
         ]);
-    }
-
-    protected function linkExistingEntries(OnCallPeriod $period): void
-    {
-        $userId = $period->user_id;
-
-        // Buscar lançamentos que podem estar dentro do período
-        $startDate = $period->start_datetime->format('Y-m-d');
-        $endDate = $period->end_datetime->format('Y-m-d');
-
-        // Buscar todos os lançamentos no intervalo de datas (sem filtrar por on_call_period_id)
-        $entries = TimeEntry::forUser($userId)
-            ->whereBetween('date', [$startDate, $endDate])
-            ->get();
-
-        foreach ($entries as $entry) {
-            // Normalizar o formato de hora (garantir que seja H:i)
-            $startTime = substr($entry->start_time, 0, 5);
-            $endTime = substr($entry->end_time, 0, 5);
-
-            $overlapHours = $period->getOverlapHours(
-                $entry->date->format('Y-m-d'),
-                $startTime,
-                $endTime
-            );
-
-            if ($overlapHours > 0 && $entry->on_call_period_id !== $period->id) {
-                $entry->on_call_period_id = $period->id;
-                $entry->save();
-            }
-        }
-
-        $period->recalculateHours();
     }
 
     public static function linkEntryToOnCallPeriod(TimeEntry $entry): void
@@ -216,27 +133,17 @@ class OnCallController extends Controller
         }
     }
 
-    public function recalculate(Request $request): JsonResponse
+    public function recalculate(Request $request, OnCallService $onCallService): JsonResponse
     {
         $userId = Auth::id();
-        $monthReference = $request->get('month', now()->format('Y-m'));
+        $monthReference = $request->get('month', $this->timeCalculator->getCurrentPeriod($userId));
 
-        $periods = OnCallPeriod::forUser($userId)
-            ->forMonth($monthReference)
-            ->get();
-
-        foreach ($periods as $period) {
-            // Desvincular todos os lançamentos primeiro
-            TimeEntry::where('on_call_period_id', $period->id)->update(['on_call_period_id' => null]);
-
-            // Revincular os lançamentos
-            $this->linkExistingEntries($period);
-        }
+        $count = $onCallService->recalculate($userId, $monthReference);
 
         return response()->json([
             'success' => true,
             'message' => 'Períodos de sobreaviso recalculados com sucesso.',
-            'periods_count' => $periods->count(),
+            'periods_count' => $count,
         ]);
     }
 }

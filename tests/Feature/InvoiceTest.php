@@ -12,7 +12,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
-    $this->user = User::factory()->create();
+    // fresh(): carrega os padrões do banco (ex.: storage_quota), usados na cota de upload
+    $this->user = User::factory()->create()->fresh();
     Setting::create([
         'user_id'        => $this->user->id,
         'hourly_rate'    => 100,
@@ -473,7 +474,7 @@ describe('InvoiceXml', function () {
         $file = UploadedFile::fake()->createWithContent('nota.xml', $xmlContent);
 
         $response = $this->actingAs($this->user)->post("/invoices/{$invoice->uuid}/xmls", [
-            'xml' => $file,
+            'xmls' => [$file],
         ]);
 
         $response->assertStatus(200)->assertJson(['success' => true]);
@@ -492,7 +493,7 @@ describe('InvoiceXml', function () {
 
         $file = UploadedFile::fake()->createWithContent('uuid.xml', '<?xml version="1.0"?><root/>');
 
-        $this->actingAs($this->user)->post("/invoices/{$invoice->uuid}/xmls", ['xml' => $file]);
+        $this->actingAs($this->user)->post("/invoices/{$invoice->uuid}/xmls", ['xmls' => [$file]]);
 
         $xml = InvoiceXml::where('invoice_id', $invoice->id)->first();
         expect($xml->uuid)->not->toBeNull();
@@ -510,7 +511,7 @@ describe('InvoiceXml', function () {
 
         $file = UploadedFile::fake()->createWithContent('nota.xml', '<?xml version="1.0"?><root/>');
 
-        $this->actingAs($this->user)->post("/invoices/{$invoice->uuid}/xmls", ['xml' => $file])
+        $this->actingAs($this->user)->post("/invoices/{$invoice->uuid}/xmls", ['xmls' => [$file]])
             ->assertStatus(403)->assertJson(['success' => false]);
     });
 

@@ -3,68 +3,74 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\TimeEntryResource;
 use App\Models\ActiveTracking;
+use App\Services\TrackingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class TrackingController extends Controller
 {
+    public function __construct(private TrackingService $tracking) {}
+
     public function status(Request $request): JsonResponse
     {
-        $tracking = ActiveTracking::where('user_id', $request->user()->id)->first();
+        $tracking = $this->tracking->current($request->user()->id);
 
-        return response()->json([
-            'data' => [
-                'active'     => (bool) $tracking,
-                'started_at' => $tracking?->started_at,
-            ],
-        ]);
+        return response()->json(['data' => $this->present($tracking)]);
     }
 
+    /**
+     * Idempotente: se já houver um cronômetro rodando, devolve o existente (200).
+     */
     public function start(Request $request): JsonResponse
     {
-        $userId   = $request->user()->id;
-        $existing = ActiveTracking::where('user_id', $userId)->first();
+        ['tracking' => $tracking, 'created' => $created] = $this->tracking->start($request->user()->id);
 
-        if ($existing) {
-            return response()->json(['message' => 'Tracking já está em andamento.'], 409);
-        }
-
-        $tracking = ActiveTracking::create([
-            'user_id'    => $userId,
-            'started_at' => now(),
-        ]);
-
-        return response()->json([
-            'data' => [
-                'active'     => true,
-                'started_at' => $tracking->started_at,
-            ],
-        ], 201);
+        return response()->json(['data' => $this->present($tracking)], $created ? 201 : 200);
     }
 
+    /**
+     * Para o cronômetro. Com "save": false, apenas encerra (o app cria o lançamento).
+     * Sem o parâmetro, aplica o auto-save das configurações, como a web.
+     */
     public function stop(Request $request): JsonResponse
     {
-        $userId   = $request->user()->id;
-        $tracking = ActiveTracking::where('user_id', $userId)->first();
+        $request->validate(['save' => ['sometimes', 'boolean']]);
 
-        if (!$tracking) {
-            return response()->json(['message' => 'Nenhum tracking ativo.'], 404);
+        $result = $this->tracking->stop($request->user()->id, null, $request->boolean('save', true));
+
+        if (! $result) {
+            return response()->json(['message' => 'Nenhum cronômetro ativo.'], 404);
         }
-
-        $startedAt   = $tracking->started_at;
-        $now         = now();
-        $diffSeconds = $startedAt->diffInSeconds($now);
-        $hours       = max(round($diffSeconds / 3600, 4), 1 / 60);
-
-        $tracking->delete();
 
         return response()->json([
             'data' => [
-                'started_at' => $startedAt,
-                'stopped_at' => $now,
-                'hours'      => $hours,
+                'end_time' => $result['end_time'],
+                'stopped_at' => $result['stopped_at']->toIso8601String(),
+                'tracking' => [
+                    'date' => $result['date'],
+                    'start_time' => $result['start_time'],
+                    'started_at' => $result['started_at']->toIso8601String(),
+                ],
+                'crossed_midnight' => $result['crossed_midnight'],
+                'auto_saved' => $result['auto_saved'],
+                'entries' => TimeEntryResource::collection(collect($result['entries'])->each->load('project')),
             ],
         ]);
+    }
+
+    private function present(?ActiveTracking $tracking): array
+    {
+        if (! $tracking) {
+            return ['active' => false];
+        }
+
+        return [
+            'active' => true,
+            'date' => $tracking->date->format('Y-m-d'),
+            'start_time' => substr((string) $tracking->start_time, 0, 5),
+            'started_at' => $tracking->started_at->toIso8601String(),
+        ];
     }
 }

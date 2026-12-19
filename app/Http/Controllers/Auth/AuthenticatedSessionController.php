@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\TwoFactorController;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\TwoFactorCode;
+use App\Services\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +17,7 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, TwoFactorService $twoFactor): RedirectResponse
     {
         $request->authenticate();
 
@@ -29,10 +28,7 @@ class AuthenticatedSessionController extends Controller
         if ($user->two_factor_enabled) {
             session(['two_factor_pending' => true]);
 
-            $existing = TwoFactorCode::where('user_id', $user->id)->first();
-            if (!$existing || !$existing->isLocked()) {
-                TwoFactorController::sendCode($user);
-            }
+            $twoFactor->sendCodeUnlessLocked($user);
 
             return redirect()->route('two-factor.show');
         }

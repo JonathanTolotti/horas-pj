@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTimeEntryRequest extends FormRequest
 {
@@ -18,7 +19,8 @@ class StoreTimeEntryRequest extends FormRequest
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
             'description' => 'required|string|max:1000',
-            'project_id' => 'nullable|exists:projects,id',
+            // Só projetos do próprio usuário
+            'project_id' => ['nullable', Rule::exists('projects', 'id')->where('user_id', $this->user()?->id)],
         ];
     }
 

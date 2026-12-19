@@ -3,11 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActiveTracking;
-use App\Models\Project;
-use App\Models\Setting;
-use App\Models\TimeEntry;
 use App\Services\TimeCalculatorService;
-use Carbon\Carbon;
+use App\Services\TrackingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -46,93 +43,44 @@ class TrackingController extends Controller
         ]);
     }
 
-    public function stop(Request $request): JsonResponse
+    public function stop(Request $request, TrackingService $trackingService): JsonResponse
     {
         $userId = auth()->id();
-        $tracking = ActiveTracking::getForUser($userId);
+        $result = $trackingService->stop($userId);
 
-        if (!$tracking) {
+        if (!$result) {
             return response()->json([
                 'success' => false,
                 'message' => 'Nenhum tracking ativo.',
             ], 404);
         }
 
-        $now = now();
-        $endTime = $now->format('H:i');
-
-        // Verificar se auto_save_tracking está ativo
-        $settings = Setting::where('user_id', $userId)->first();
-        $autoSave = $settings?->auto_save_tracking ?? false;
-
-        $data = [
-            'date' => $tracking->date->format('Y-m-d'),
-            'start_time' => substr($tracking->start_time, 0, 5),
-            'started_at' => $tracking->started_at->timestamp * 1000,
-        ];
-
-        // Pegar projeto padrão
-        $defaultProject = Project::getDefault($userId);
-
         $response = [
             'success' => true,
-            'end_time' => $endTime,
-            'tracking' => $data,
-            'auto_saved' => false,
+            'end_time' => $result['end_time'],
+            'tracking' => [
+                'date' => $result['date'],
+                'start_time' => $result['start_time'],
+                'started_at' => $result['started_at']->timestamp * 1000,
+            ],
+            'auto_saved' => $result['auto_saved'],
         ];
 
-        if ($autoSave) {
-            $projectId = $defaultProject?->id;
-            $description = $defaultProject?->default_description ?? 'Trabalho';
-
-            // Calcular horas usando o timestamp preciso (started_at)
-            $startTimeParsed = $tracking->started_at;
-            $endDateTime = $now;
-
-            // Usar segundos e converter para horas (valor absoluto para evitar negativos)
-            $diffSeconds = $startTimeParsed->diffInSeconds($endDateTime);
-            $hours = $diffSeconds / 3600;
-
-            // Mínimo de 1 minuto para evitar lançamentos de 0 horas
-            if ($diffSeconds > 0 && $hours < (1/60)) {
-                $hours = 1/60; // 1 minuto
-            }
-
-            if ($hours > 0) {
-                $cycleDay = (int) ($settings?->billing_cycle_day ?? 1);
-                $monthReference = $this->calculator->getPeriodForDate($tracking->date, $cycleDay);
-
-                // Criar lançamento
-                $entry = TimeEntry::create([
-                    'user_id' => $userId,
-                    'project_id' => $projectId,
-                    'date' => $tracking->date,
-                    'start_time' => $tracking->start_time,
-                    'end_time' => $endTime,
-                    'hours' => $hours,
-                    'description' => $description,
-                    'month_reference' => $monthReference,
-                ]);
-                $stats = $this->calculator->getMonthlyStats($userId, $monthReference);
-
-                $response['auto_saved'] = true;
-                $response['entry'] = [
-                    'id' => $entry->id,
-                    'date' => $entry->date->format('Y-m-d'),
-                    'date_formatted' => $entry->date->format('d/m/Y'),
-                    'start_time' => substr($entry->start_time, 0, 5),
-                    'end_time' => substr($entry->end_time, 0, 5),
-                    'hours' => $entry->hours,
-                    'description' => $entry->description,
-                    'project_id' => $entry->project_id,
-                    'project_name' => $defaultProject?->name,
-                ];
-                $response['stats'] = $stats;
-            }
+        if ($result['auto_saved']) {
+            $entry = $result['entries'][0];
+            $response['entry'] = [
+                'id' => $entry->id,
+                'date' => $entry->date->format('Y-m-d'),
+                'date_formatted' => $entry->date->format('d/m/Y'),
+                'start_time' => substr($entry->start_time, 0, 5),
+                'end_time' => substr($entry->end_time, 0, 5),
+                'hours' => $entry->hours,
+                'description' => $entry->description,
+                'project_id' => $entry->project_id,
+                'project_name' => $result['project']?->name,
+            ];
+            $response['stats'] = $this->calculator->getMonthlyStats($userId, $result['month_reference']);
         }
-
-        // Deletar tracking
-        $tracking->delete();
 
         return response()->json($response);
     }

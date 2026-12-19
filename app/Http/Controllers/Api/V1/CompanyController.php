@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\CompanyResource;
 use App\Http\Requests\StoreCompanyRequest;
 use App\Models\Company;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,7 @@ class CompanyController extends Controller
             ->orderBy('name')
             ->get();
 
-        return response()->json(['data' => $companies]);
+        return response()->json(['data' => CompanyResource::collection($companies)]);
     }
 
     public function store(StoreCompanyRequest $request): JsonResponse
@@ -26,14 +27,14 @@ class CompanyController extends Controller
             ['user_id' => $request->user()->id]
         ));
 
-        return response()->json(['data' => $company], 201);
+        return (new CompanyResource($company))->response()->setStatusCode(201);
     }
 
     public function show(Request $request, int $id): JsonResponse
     {
         $company = Company::forUser($request->user()->id)->findOrFail($id);
 
-        return response()->json(['data' => $company]);
+        return response()->json(['data' => new CompanyResource($company)]);
     }
 
     public function update(StoreCompanyRequest $request, int $id): JsonResponse
@@ -41,7 +42,7 @@ class CompanyController extends Controller
         $company = Company::forUser($request->user()->id)->findOrFail($id);
         $company->update($request->validated());
 
-        return response()->json(['data' => $company->fresh()]);
+        return response()->json(['data' => new CompanyResource($company->fresh())]);
     }
 
     public function destroy(Request $request, int $id): JsonResponse

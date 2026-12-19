@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CompanyController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\MonthlyAdjustmentController;
 use App\Http\Controllers\Api\V1\OnCallController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\SettingsController;
@@ -9,75 +12,112 @@ use App\Http\Controllers\Api\V1\TimeEntryController;
 use App\Http\Controllers\Api\V1\TrackingController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::prefix('v1')->group(function () {
 
-    // Usuário autenticado (sem restrição de ability)
-    Route::get('/me', [MeController::class, 'show']);
+    // ------------------------------------------------------------------
+    // Autenticação do app mobile (público)
+    // ------------------------------------------------------------------
+    Route::prefix('auth')->group(function () {
+        Route::middleware('throttle:mobile-auth')->group(function () {
+            Route::post('/login', [AuthController::class, 'login']);
+            Route::post('/two-factor', [AuthController::class, 'twoFactor']);
+            Route::post('/two-factor/resend', [AuthController::class, 'resendTwoFactor']);
+            Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+        });
 
-    // Lançamentos de horas — leitura
-    Route::middleware('ability:time-entries:read')->group(function () {
-        Route::get('/time-entries', [TimeEntryController::class, 'index']);
-        Route::get('/time-entries/stats', [TimeEntryController::class, 'stats']);
+        Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:mobile-register');
     });
 
-    // Lançamentos de horas — escrita
-    Route::middleware('ability:time-entries:write')->group(function () {
-        Route::post('/time-entries', [TimeEntryController::class, 'store']);
-        Route::delete('/time-entries/{id}', [TimeEntryController::class, 'destroy']);
-    });
+    Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
-    // Projetos — leitura
-    Route::middleware('ability:projects:read')->group(function () {
-        Route::get('/projects', [ProjectController::class, 'index']);
-    });
+        // --------------------------------------------------------------
+        // Liberado mesmo com e-mail não confirmado
+        // --------------------------------------------------------------
+        Route::get('/me', [MeController::class, 'show']);
+        Route::post('/auth/logout', [AuthController::class, 'logout']);
+        Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
+            ->middleware('throttle:mobile-verification');
 
-    // Projetos — escrita
-    Route::middleware('ability:projects:write')->group(function () {
-        Route::post('/projects', [ProjectController::class, 'store']);
-        Route::put('/projects/{id}', [ProjectController::class, 'update']);
-        Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
-    });
+        // --------------------------------------------------------------
+        // Exige e-mail confirmado
+        // --------------------------------------------------------------
+        Route::middleware('verified.api')->group(function () {
 
-    // Empresas — leitura
-    Route::middleware('ability:companies:read')->group(function () {
-        Route::get('/companies', [CompanyController::class, 'index']);
-        Route::get('/companies/{id}', [CompanyController::class, 'show']);
-    });
+            // Painel do ciclo (Dashboard Beta)
+            Route::get('/dashboard', [DashboardController::class, 'show'])->middleware('ability:dashboard:read');
 
-    // Empresas — escrita
-    Route::middleware('ability:companies:write')->group(function () {
-        Route::post('/companies', [CompanyController::class, 'store']);
-        Route::put('/companies/{id}', [CompanyController::class, 'update']);
-        Route::delete('/companies/{id}', [CompanyController::class, 'destroy']);
-    });
+            // Lançamentos de horas — leitura
+            Route::middleware('ability:time-entries:read')->group(function () {
+                Route::get('/time-entries', [TimeEntryController::class, 'index']);
+                Route::get('/time-entries/stats', [TimeEntryController::class, 'stats']);
+            });
 
-    // Configurações — leitura
-    Route::middleware('ability:settings:read')->group(function () {
-        Route::get('/settings', [SettingsController::class, 'show']);
-    });
+            // Lançamentos de horas — escrita
+            Route::middleware('ability:time-entries:write')->group(function () {
+                Route::post('/time-entries', [TimeEntryController::class, 'store']);
+                Route::delete('/time-entries/{id}', [TimeEntryController::class, 'destroy'])->whereNumber('id');
+            });
 
-    // Configurações — escrita
-    Route::middleware('ability:settings:write')->group(function () {
-        Route::put('/settings', [SettingsController::class, 'update']);
-    });
+            // Ajustes do ciclo
+            Route::put('/monthly-adjustments/{month}', [MonthlyAdjustmentController::class, 'update'])
+                ->where('month', '\d{4}-(0[1-9]|1[0-2])')
+                ->middleware('ability:adjustments:write');
 
-    // Tracking
-    Route::middleware('ability:tracking')->group(function () {
-        Route::get('/tracking', [TrackingController::class, 'status']);
-        Route::post('/tracking/start', [TrackingController::class, 'start']);
-        Route::post('/tracking/stop', [TrackingController::class, 'stop']);
-    });
+            // Projetos — leitura
+            Route::middleware('ability:projects:read')->group(function () {
+                Route::get('/projects', [ProjectController::class, 'index']);
+            });
 
-    // Sobreaviso (Premium) — leitura
-    Route::middleware(['premium:on_call', 'ability:on-call:read'])->group(function () {
-        Route::get('/on-call', [OnCallController::class, 'index']);
-        Route::get('/on-call/stats', [OnCallController::class, 'stats']);
-    });
+            // Projetos — escrita
+            Route::middleware('ability:projects:write')->group(function () {
+                Route::post('/projects', [ProjectController::class, 'store']);
+                Route::put('/projects/{id}', [ProjectController::class, 'update'])->whereNumber('id');
+                Route::delete('/projects/{id}', [ProjectController::class, 'destroy'])->whereNumber('id');
+            });
 
-    // Sobreaviso (Premium) — escrita
-    Route::middleware(['premium:on_call', 'ability:on-call:write'])->group(function () {
-        Route::post('/on-call', [OnCallController::class, 'store']);
-        Route::put('/on-call/{id}', [OnCallController::class, 'update']);
-        Route::delete('/on-call/{id}', [OnCallController::class, 'destroy']);
+            // Empresas — leitura
+            Route::middleware('ability:companies:read')->group(function () {
+                Route::get('/companies', [CompanyController::class, 'index']);
+                Route::get('/companies/{id}', [CompanyController::class, 'show'])->whereNumber('id');
+            });
+
+            // Empresas — escrita
+            Route::middleware('ability:companies:write')->group(function () {
+                Route::post('/companies', [CompanyController::class, 'store']);
+                Route::put('/companies/{id}', [CompanyController::class, 'update'])->whereNumber('id');
+                Route::delete('/companies/{id}', [CompanyController::class, 'destroy'])->whereNumber('id');
+            });
+
+            // Configurações — leitura
+            Route::middleware('ability:settings:read')->group(function () {
+                Route::get('/settings', [SettingsController::class, 'show']);
+            });
+
+            // Configurações — escrita
+            Route::middleware('ability:settings:write')->group(function () {
+                Route::put('/settings', [SettingsController::class, 'update']);
+            });
+
+            // Tracking
+            Route::middleware('ability:tracking')->group(function () {
+                Route::get('/tracking', [TrackingController::class, 'status']);
+                Route::post('/tracking/start', [TrackingController::class, 'start']);
+                Route::post('/tracking/stop', [TrackingController::class, 'stop']);
+            });
+
+            // Sobreaviso (Premium) — leitura
+            Route::middleware(['premium:on_call', 'ability:on-call:read'])->group(function () {
+                Route::get('/on-call', [OnCallController::class, 'index']);
+                Route::get('/on-call/stats', [OnCallController::class, 'stats']);
+            });
+
+            // Sobreaviso (Premium) — escrita
+            Route::middleware(['premium:on_call', 'ability:on-call:write'])->group(function () {
+                Route::post('/on-call', [OnCallController::class, 'store']);
+                Route::post('/on-call/recalculate', [OnCallController::class, 'recalculate']);
+                Route::put('/on-call/{id}', [OnCallController::class, 'update'])->whereNumber('id');
+                Route::delete('/on-call/{id}', [OnCallController::class, 'destroy'])->whereNumber('id');
+            });
+        });
     });
 });

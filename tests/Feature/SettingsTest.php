@@ -332,7 +332,7 @@ describe('Companies CRUD', function () {
             'active' => true,
         ]);
 
-        $response = $this->actingAs($this->user)->putJson("/companies/{$company->id}", [
+        $response = $this->actingAs($this->user)->putJson("/companies/{$company->uuid}", [
             'name'         => 'Empresa Atualizada',
             'cnpj'         => '98.765.432/0001-21',
             'razao_social' => 'Empresa Atualizada LTDA',
@@ -357,7 +357,7 @@ describe('Companies CRUD', function () {
             'active' => true,
         ]);
 
-        $response = $this->actingAs($this->user)->deleteJson("/companies/{$company->id}");
+        $response = $this->actingAs($this->user)->deleteJson("/companies/{$company->uuid}");
 
         $response->assertStatus(200)
             ->assertJson(['success' => true]);
@@ -381,7 +381,7 @@ describe('Companies CRUD', function () {
 
         $project->companies()->attach($company->id, ['percentage' => 50]);
 
-        $response = $this->actingAs($this->user)->deleteJson("/companies/{$company->id}");
+        $response = $this->actingAs($this->user)->deleteJson("/companies/{$company->uuid}");
 
         $response->assertStatus(422);
         $this->assertDatabaseHas('companies', ['id' => $company->id]);
@@ -396,7 +396,7 @@ describe('Companies CRUD', function () {
             'active' => true,
         ]);
 
-        $response = $this->actingAs($this->user)->putJson("/companies/{$company->id}", [
+        $response = $this->actingAs($this->user)->putJson("/companies/{$company->uuid}", [
             'name' => 'Tentativa de Modificar',
             'cnpj' => '99.999.999/0001-99',
         ]);
@@ -482,7 +482,7 @@ describe('Company-Project Association', function () {
 
         $project->companies()->attach($company->id, ['percentage' => 50]);
 
-        $response = $this->actingAs($this->user)->putJson("/projects/{$project->id}/companies/{$company->id}", [
+        $response = $this->actingAs($this->user)->putJson("/projects/{$project->id}/companies/{$company->uuid}", [
             'percentage' => 75,
         ]);
 
@@ -512,7 +512,7 @@ describe('Company-Project Association', function () {
 
         $project->companies()->attach($company->id, ['percentage' => 50]);
 
-        $response = $this->actingAs($this->user)->deleteJson("/projects/{$project->id}/companies/{$company->id}");
+        $response = $this->actingAs($this->user)->deleteJson("/projects/{$project->id}/companies/{$company->uuid}");
 
         $response->assertStatus(200)
             ->assertJson(['success' => true]);

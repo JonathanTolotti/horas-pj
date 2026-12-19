@@ -161,7 +161,7 @@ describe('Auditoria de Empresas', function () {
             'active' => true,
         ]);
 
-        $this->actingAs($this->user)->putJson("/companies/{$company->id}", [
+        $this->actingAs($this->user)->putJson("/companies/{$company->uuid}", [
             'name' => 'Empresa Renomeada',
             'cnpj' => '11.222.333/0001-44',
             'active' => true,
@@ -224,7 +224,7 @@ describe('Auditoria de Vínculos Empresa-Projeto', function () {
 
         $project->companies()->attach($company->id, ['percentage' => 60]);
 
-        $this->actingAs($this->user)->deleteJson("/projects/{$project->id}/companies/{$company->id}");
+        $this->actingAs($this->user)->deleteJson("/projects/{$project->id}/companies/{$company->uuid}");
 
         $log = AuditLog::forUser($this->user->id)
             ->where('entity_type', 'company_project')

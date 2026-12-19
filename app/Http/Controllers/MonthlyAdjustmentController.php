@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateMonthlyAdjustmentRequest;
 use App\Models\MonthlyAdjustment;
 use App\Services\TimeCalculatorService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class MonthlyAdjustmentController extends Controller
 {
@@ -13,23 +13,9 @@ class MonthlyAdjustmentController extends Controller
         protected TimeCalculatorService $calculator
     ) {}
 
-    public function update(Request $request, string $month): JsonResponse
+    public function update(UpdateMonthlyAdjustmentRequest $request, string $month): JsonResponse
     {
-        $validated = $request->validate([
-            'hourly_rate'    => ['required', 'numeric', 'min:0'],
-            'extra_value'    => ['required', 'numeric', 'min:0'],
-            'discount_value' => ['required', 'numeric', 'min:0'],
-        ], [
-            'hourly_rate.required'    => 'O valor por hora é obrigatório.',
-            'hourly_rate.numeric'     => 'O valor por hora deve ser numérico.',
-            'hourly_rate.min'         => 'O valor por hora não pode ser negativo.',
-            'extra_value.required'    => 'O acréscimo é obrigatório.',
-            'extra_value.numeric'     => 'O acréscimo deve ser numérico.',
-            'extra_value.min'         => 'O acréscimo não pode ser negativo.',
-            'discount_value.required' => 'O desconto é obrigatório.',
-            'discount_value.numeric'  => 'O desconto deve ser numérico.',
-            'discount_value.min'      => 'O desconto não pode ser negativo.',
-        ]);
+        $validated = $request->validated();
 
         // Validar formato do mês (YYYY-MM)
         if (!preg_match('/^\d{4}-\d{2}$/', $month)) {

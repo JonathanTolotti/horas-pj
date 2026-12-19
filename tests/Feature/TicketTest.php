@@ -229,7 +229,7 @@ describe('Emails', function () {
         $this->actingAs($this->admin)
             ->post("/admin/tickets/{$ticket->id}/messages", ['body' => 'Olá, vamos resolver!', 'is_internal' => 0]);
 
-        Mail::assertSent(TicketRepliedMail::class, fn($mail) => $mail->hasTo($this->user->email));
+        Mail::assertQueued(TicketRepliedMail::class, fn($mail) => $mail->hasTo($this->user->email));
     });
 
     test('email não é enviado para nota interna', function () {
@@ -239,7 +239,7 @@ describe('Emails', function () {
         $this->actingAs($this->admin)
             ->post("/admin/tickets/{$ticket->id}/messages", ['body' => 'Nota interna', 'is_internal' => 1]);
 
-        Mail::assertNotSent(TicketRepliedMail::class);
+        Mail::assertNotQueued(TicketRepliedMail::class);
     });
 
     test('operador recebe email quando cliente responde', function () {
@@ -249,7 +249,7 @@ describe('Emails', function () {
         $this->actingAs($this->user)
             ->post("/tickets/{$ticket->id}/messages", ['body' => 'Mais informações aqui.']);
 
-        Mail::assertSent(TicketOperatorNotificationMail::class, fn($mail) => $mail->hasTo($this->admin->email));
+        Mail::assertQueued(TicketOperatorNotificationMail::class, fn($mail) => $mail->hasTo($this->admin->email));
     });
 
     test('email para operador não é enviado se não há responsável', function () {
@@ -259,7 +259,7 @@ describe('Emails', function () {
         $this->actingAs($this->user)
             ->post("/tickets/{$ticket->id}/messages", ['body' => 'Mensagem sem responsável.']);
 
-        Mail::assertNotSent(TicketOperatorNotificationMail::class);
+        Mail::assertNotQueued(TicketOperatorNotificationMail::class);
     });
 });
 
