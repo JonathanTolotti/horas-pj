@@ -47,6 +47,16 @@ trait HasSubscription
         return config("plans.limits.{$plan}.{$key}");
     }
 
+    /**
+     * Indica se a quantidade atual já atingiu o limite do plano (null = ilimitado).
+     */
+    public function hasReachedLimit(string $key, int $currentCount): bool
+    {
+        $limit = $this->getLimit($key);
+
+        return $limit !== null && $currentCount >= $limit;
+    }
+
     public function createTrialSubscription(): Subscription
     {
         return $this->subscription()->create([

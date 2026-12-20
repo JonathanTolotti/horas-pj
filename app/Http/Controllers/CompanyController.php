@@ -70,15 +70,12 @@ class CompanyController extends Controller
         $user = auth()->user();
         $limit = $user->getLimit('companies');
 
-        if ($limit !== null) {
-            $currentCount = Company::forUser($user->id)->count();
-            if ($currentCount >= $limit) {
-                return response()->json([
-                    'success'          => false,
-                    'message'          => "Limite de {$limit} empresa(s) atingido. Faça upgrade para Premium para cadastrar empresas ilimitadas.",
-                    'premium_required' => true,
-                ], 403);
-            }
+        if ($user->hasReachedLimit('companies', Company::forUser($user->id)->count())) {
+            return response()->json([
+                'success'          => false,
+                'message'          => "Limite de {$limit} empresa(s) atingido. Faça upgrade para Premium para cadastrar empresas ilimitadas.",
+                'premium_required' => true,
+            ], 403);
         }
 
         $validated = $request->validated();

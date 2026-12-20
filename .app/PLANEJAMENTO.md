@@ -28,7 +28,7 @@ O app mobile é um cliente da API `/api/v1` autenticado com **token Sanctum** (B
 | D1 | A assinatura **não é vendida no app**, só na web (AbacatePay) | Nenhum endpoint de checkout para o app. `is_premium` em `/me` reflete a assinatura feita na web |
 | D2 | O app fica num **repositório separado** (`horas-pj-mobile`) | O contrato precisa ser estável e versionado (`/api/v1`). Mudanças incompatíveis → `/api/v2` ou `min_version` (seção 4) |
 | D3 | **E-mail não verificado bloqueia o app** | Toda a API (exceto as rotas da seção 3.1, B2) responde 403 `email_unverified` |
-| D4 | MVP enxuto: projetos e empresas só leitura no app | Os endpoints de escrita já existem, mas precisam dos limites do plano free (T11) antes da v1.1 |
+| D4 | MVP enxuto: projetos e empresas só leitura no app | Os endpoints de escrita já existem, já com os limites do plano free (T11) |
 | D7 | O app **verifica a versão de produção** | `app_versions` + `GET /app/config` + 426 `update_required` (seção 4) |
 | D8 | O app **funciona offline** e sincroniza depois | Idempotência (`client_uuid`, `Idempotency-Key`), deletes tolerantes, horários vindos do aparelho (seção 5) |
 
@@ -74,9 +74,9 @@ Como o app trata cada erro (o backend precisa respeitar esses códigos):
 | POST | `/time-entries` | `time-entries:write` | **Corrigir** sobreposição/ciclo (3.3) |
 | DELETE | `/time-entries/{id}` | `time-entries:write` | |
 | GET | `/projects` | `projects:read` | Só ativos |
-| POST/PUT/DELETE | `/projects[/{id}]` | `projects:write` | v1.1 |
+| POST/PUT/DELETE | `/projects[/{id}]` | `projects:write` | v1.1. POST acima do limite do plano free → 403 `premium_required` |
 | GET | `/companies`, `/companies/{id}` | `companies:read` | |
-| POST/PUT/DELETE | `/companies[/{id}]` | `companies:write` | v1.1 |
+| POST/PUT/DELETE | `/companies[/{id}]` | `companies:write` | v1.1. POST acima do limite do plano free → 403 `premium_required` |
 | GET/PUT | `/settings` | `settings:read/write` | |
 | GET | `/tracking` | `tracking` | **Alinhar com a web** (3.3) |
 | POST | `/tracking/start`, `/tracking/stop` | `tracking` | **Alinhar com a web** (3.3) |
@@ -363,7 +363,7 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 - [ ] Usuário demo premium com e-mail verificado na homologação (para a revisão da Apple e os testes E2E)
 
 ### v1.1
-- [ ] **T11** Limites do plano free em projetos/empresas pela API
+- [x] **T11** Limites do plano free em projetos/empresas pela API (antecipado; testes em `PlanLimitsTest.php`)
 - [ ] Endpoints de lookup de CNPJ/CEP na API (hoje só existem na web: `/cnpj/{cnpj}` e `/cep/{cep}`)
 - [ ] **B13, B28** Editar lançamento + `If-Unmodified-Since`
 - [ ] **B5** Expiração e renovação do token

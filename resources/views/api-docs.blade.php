@@ -333,7 +333,7 @@ curl -X GET {{ config('app.url') }}/api/v1/me \
                     <span class="path">/api/v1/projects</span>
                     <span class="badge-free">Grátis</span>
                 </div>
-                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Cria um novo projeto.</p>
+                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Cria um novo projeto. O plano gratuito permite 1 projeto; acima disso, responde <code>403</code> com <code>premium_required</code>.</p>
                 <table class="param-table" style="margin-top: 1rem;">
                     <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
                     <tbody>
@@ -392,7 +392,7 @@ curl -X GET {{ config('app.url') }}/api/v1/me \
                     <span class="path">/api/v1/companies</span>
                     <span class="badge-free">Grátis</span>
                 </div>
-                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Cria uma nova empresa.</p>
+                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Cria uma nova empresa. O plano gratuito permite 1 empresa; acima disso, responde <code>403</code> com <code>premium_required</code>.</p>
                 <table class="param-table" style="margin-top: 1rem;">
                     <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
                     <tbody>

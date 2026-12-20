@@ -22,9 +22,19 @@ class CompanyController extends Controller
 
     public function store(StoreCompanyRequest $request): JsonResponse
     {
+        $user = $request->user();
+
+        if ($user->hasReachedLimit('companies', Company::forUser($user->id)->count())) {
+            return response()->json([
+                'error' => 'premium_required',
+                'message' => "Limite de {$user->getLimit('companies')} empresa(s) do plano gratuito atingido.",
+            ], 403);
+        }
+
         $company = Company::create(array_merge(
+            ['active' => true],
             $request->validated(),
-            ['user_id' => $request->user()->id]
+            ['user_id' => $user->id]
         ));
 
         return (new CompanyResource($company))->response()->setStatusCode(201);

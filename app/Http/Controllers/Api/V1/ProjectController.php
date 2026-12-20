@@ -24,13 +24,21 @@ class ProjectController extends Controller
     public function store(StoreProjectRequest $request): JsonResponse
     {
         $user = $request->user();
+
+        if ($user->hasReachedLimit('projects', Project::forUser($user->id)->count())) {
+            return response()->json([
+                'error' => 'premium_required',
+                'message' => "Limite de {$user->getLimit('projects')} projeto(s) do plano gratuito atingido.",
+            ], 403);
+        }
+
         $data = $request->validated();
 
         if (!empty($data['is_default'])) {
             Project::forUser($user->id)->update(['is_default' => false]);
         }
 
-        $project = Project::create(array_merge($data, ['user_id' => $user->id]));
+        $project = Project::create(array_merge(['active' => true], $data, ['user_id' => $user->id]));
 
         return (new ProjectResource($project))->response()->setStatusCode(201);
     }

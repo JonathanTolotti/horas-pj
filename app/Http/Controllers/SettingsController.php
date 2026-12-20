@@ -120,15 +120,12 @@ class SettingsController extends Controller
         $limit = $user->getLimit('projects');
 
         // Verificar limite de projetos para plano Free
-        if ($limit !== null) {
-            $currentCount = Project::forUser($user->id)->count();
-            if ($currentCount >= $limit) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Limite de {$limit} projeto(s) atingido. Faça upgrade para Premium para criar projetos ilimitados.",
-                    'premium_required' => true,
-                ], 403);
-            }
+        if ($user->hasReachedLimit('projects', Project::forUser($user->id)->count())) {
+            return response()->json([
+                'success' => false,
+                'message' => "Limite de {$limit} projeto(s) atingido. Faça upgrade para Premium para criar projetos ilimitados.",
+                'premium_required' => true,
+            ], 403);
         }
 
         $validated = $request->validated();
