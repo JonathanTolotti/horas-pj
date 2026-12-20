@@ -244,6 +244,22 @@ test('sem APK, a página avisa e o download devolve 404', function () {
     $this->getJson('/api/v1/app/config?platform=android')->assertJsonPath('data.store_url', null);
 });
 
+test('a landing só divulga o app quando há link para baixar', function () {
+    $admin = auth()->user();
+    auth()->logout(); // quem está logado vai direto para o painel
+    $this->get('/')->assertOk()->assertDontSee('Baixar para Android')->assertDontSee('href="#app"', false);
+
+    $this->actingAs($admin);
+    publishApk(makeApk())->assertOk();
+    auth()->logout();
+
+    $this->get('/')->assertOk()
+        ->assertSee('Baixar para Android')
+        ->assertSee('href="#app"', false)
+        ->assertSee('href="'.route('app.download').'"', false)
+        ->assertSee('QR code');
+});
+
 test('não exige versão sem ter um link para atualizar', function () {
     $this->putJson('/admin/app-versions/ios', ['latest_version' => '1.2.0', 'min_version' => '1.1.0'])
         ->assertJsonValidationErrors('min_version');

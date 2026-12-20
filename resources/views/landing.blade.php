@@ -8,6 +8,9 @@
         [15, 'seg', 8], [16, 'ter', 8.75], [17, 'qua', 0, 'today'], [18, 'qui', 8.2, 'ghost'], [19, 'sex', 8.2, 'ghost'],
     ];
     $maxSample = 10;
+
+    // Loja ou página do APK; nulo enquanto não houver app publicado (a LP não o anuncia)
+    $appUrl = \App\Models\AppVersion::cached('android')['store_url'];
 @endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -96,7 +99,7 @@
         .nav .brand { display: inline-flex; align-items: center; min-height: 48px; }
         .nav .brand img { height: 36px; width: auto; }
         .nav-links { display: none; gap: 4px; list-style: none; margin: 0; padding: 0; }
-        @media (min-width: 900px) { .nav-links { display: flex; } }
+        @media (min-width: 1024px) { .nav-links { display: flex; } }
         .nav-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 500; }
         .nav-links a:hover { color: var(--ink); background: var(--raised); }
         .nav-actions { display: flex; align-items: center; gap: 6px; }
@@ -206,6 +209,29 @@
         .code pre { margin: 0; padding: 18px; overflow-x: auto; }
         .code .c { color: #a3acbe; } .code .k { color: #ebbd60; } .code .s { color: #8fd6b1; } .code .p { color: #b4bdf7; }
 
+        /* ---------- app ---------- */
+        .app-grid { display: grid; gap: 48px; align-items: center; }
+        @media (min-width: 900px) { .app-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 56px; } }
+        .app-grid h2 { text-wrap: balance; }
+        .app-grid .checks { margin-top: 32px; }
+        .app-get { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; margin-top: 36px; }
+        @media (max-width: 479px) { .app-get .btn { width: 100%; } }
+        .app-qr { display: none; }
+        @media (min-width: 900px) { .app-qr { display: flex; align-items: center; gap: 14px; } }
+        .app-qr svg { width: 112px; height: 112px; border-radius: 10px; flex-shrink: 0; }
+        .app-qr p { max-width: 20ch; font-size: 15px; color: var(--muted); }
+        .phone { width: 100%; max-width: 310px; margin: 0 auto; padding: 10px; border-radius: 40px; background: var(--line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.45); }
+        .phone-screen { display: grid; gap: 20px; padding: 28px 16px 24px; border-radius: 31px; background: var(--bg); }
+        .phone .tracker { padding: 16px; }
+        .phone .tracker .clock { font-size: 32px; }
+        .phone .tracker .stop { width: 48px; padding: 0; justify-content: center; }
+        .phone .mock-sum { margin: 0; font-size: 20px; }
+        .phone-sync { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+        .phone-sync svg { color: var(--accent-text); flex-shrink: 0; }
+        .phone-list { border-top: 1px solid var(--line); font-size: 14px; }
+        .phone-list div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+        .phone-list span { color: var(--muted); }
+
         /* ---------- planos ---------- */
         .plans { display: grid; gap: 16px; margin-top: 44px; max-width: 860px; }
         @media (min-width: 768px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -270,6 +296,9 @@
             <ul class="nav-links">
                 <li><a href="#funcionalidades">Funcionalidades</a></li>
                 <li><a href="#como-funciona">Como funciona</a></li>
+                @if($appUrl)
+                    <li><a href="#app">App</a></li>
+                @endif
                 <li><a href="#api">API</a></li>
                 <li><a href="#planos">Planos</a></li>
             </ul>
@@ -308,6 +337,9 @@
                     <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Sem cartão de crédito</li>
                     <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Configuração em 1 minuto</li>
                     <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>7 dias de Premium grátis</li>
+                    @if($appUrl)
+                        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><a href="#app" class="link">App para Android</a></li>
+                    @endif
                 </ul>
             </div>
 
@@ -458,8 +490,70 @@
         </div>
     </section>
 
-    {{-- API --}}
-    <section class="section" id="api" aria-labelledby="api-title">
+    {{-- APLICATIVO --}}
+    @if($appUrl)
+        <section class="section" id="app" aria-labelledby="app-title">
+            <div class="wrap app-grid">
+                <div>
+                    <div class="section-head">
+                        <span class="kicker">Aplicativo para Android</span>
+                        <h2 id="app-title">Leve o cronômetro no bolso.</h2>
+                        <p>Registre suas horas pelo celular e acompanhe o ciclo com a mesma conta que você usa no site.</p>
+                    </div>
+                    <ul class="checks">
+                        <li>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+                            <div><h3>Cronômetro em qualquer tela</h3><p>Inicie no computador e pare no celular, ou o contrário.</p></div>
+                        </li>
+                        <li>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+                            <div><h3>Funciona sem internet</h3><p>Lance horas e use o cronômetro offline. O app sincroniza quando a conexão voltar.</p></div>
+                        </li>
+                        <li>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+                            <div><h3>Seu ciclo sempre à mão</h3><p>Horas, valores e divisão por cliente, como no painel do site.</p></div>
+                        </li>
+                    </ul>
+                    <div class="app-get">
+                        <a href="{{ $appUrl }}" class="btn btn-accent btn-lg">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+                            Baixar para Android
+                        </a>
+                        <div class="app-qr">
+                            {!! \App\Support\QrCode::svg($appUrl) !!}
+                            <p>No computador? Aponte a câmera do celular para o código.</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Prévia do app (dados ilustrativos) --}}
+                <div class="phone" aria-hidden="true">
+                    <div class="phone-screen">
+                        <div class="tracker">
+                            <div>
+                                <div class="clock display">00:47:12</div>
+                                <div class="state"><span class="dot"></span>Projeto Alpha</div>
+                            </div>
+                            <span class="stop"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></span>
+                        </div>
+                        <p class="mock-sum display">Neste ciclo você registrou <strong>115:15</strong> horas, que somam <strong>R$ 13.830,00</strong>.</p>
+                        <div class="phone-sync">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 11a8 8 0 00-14.5-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0014.500 4l2.500-2.500M21 20v-5.500h-5.500"/></svg>
+                            1 lançamento aguardando conexão
+                        </div>
+                        <div class="phone-list num">
+                            <div><b>08:45</b><span>ter, 16 · Cliente Alpha</span></div>
+                            <div><b>08:00</b><span>seg, 15 · Cliente Beta</span></div>
+                            <div><b>02:30</b><span>sáb, 13 · Cliente Alpha</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- API (o fundo alterna conforme a seção do app aparece ou não) --}}
+    <section class="section{{ $appUrl ? ' alt' : '' }}" id="api" aria-labelledby="api-title">
         <div class="wrap">
             <div class="section-head">
                 <span class="kicker">Para desenvolvedores</span>
@@ -509,7 +603,7 @@
     </section>
 
     {{-- PLANOS --}}
-    <section class="section alt" id="planos" aria-labelledby="plans-title">
+    <section class="section{{ $appUrl ? '' : ' alt' }}" id="planos" aria-labelledby="plans-title">
         <div class="wrap">
             <div class="section-head">
                 <span class="kicker">Planos</span>
@@ -569,7 +663,7 @@
         <nav aria-label="Rodapé">
             <ul>
                 <li><a href="{{ route('api-docs') }}">API</a></li>
-                @if($appUrl = \App\Models\AppVersion::cached('android')['store_url'])
+                @if($appUrl)
                     <li><a href="{{ $appUrl }}">Baixar o app</a></li>
                 @endif
                 <li><a href="{{ route('legal.privacy') }}">Privacidade</a></li>
