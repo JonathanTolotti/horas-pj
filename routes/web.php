@@ -43,6 +43,10 @@ Route::get('/api-docs', function () {
     return view('api-docs');
 })->name('api-docs');
 
+// Páginas legais (públicas; também abertas pelo app mobile)
+Route::view('/privacidade', 'legal.privacy')->name('legal.privacy');
+Route::view('/termos', 'legal.terms')->name('legal.terms');
+
 // Autenticação de Dois Fatores
 Route::middleware('auth')->group(function () {
     Route::get('/two-factor', [TwoFactorController::class, 'show'])->name('two-factor.show');

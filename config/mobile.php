@@ -11,7 +11,4 @@ return [
         'android' => 'https://play.google.com/store/apps/details?id=br.com.horaspj.app',
         'ios' => null, // depende do APP_ID gerado pela App Store
     ],
-
-    'privacy_url' => env('MOBILE_PRIVACY_URL'),
-    'terms_url' => env('MOBILE_TERMS_URL'),
 ];

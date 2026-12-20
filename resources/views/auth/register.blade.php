@@ -71,6 +71,12 @@
         <input type="hidden" name="g-recaptcha-response" id="g-recaptcha-response-register">
         <x-input-error :messages="$errors->get('g-recaptcha-response')" class="au-error" />
 
+        <p class="au-legal" style="margin: 0">
+            Ao criar a conta, você concorda com os
+            <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener">Termos de uso</a> e a
+            <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener">Política de privacidade</a>.
+        </p>
+
         <button type="submit" class="au-submit" id="register-submit">Criar conta grátis</button>
 
         <p class="au-alt">

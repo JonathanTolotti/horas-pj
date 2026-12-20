@@ -1,0 +1,1 @@
+@if(config('legal.email'))Para falar conosco, inclusive sobre privacidade, escreva para <a href="mailto:{{ config('legal.email') }}">{{ config('legal.email') }}</a>.@else Para falar conosco, inclusive sobre privacidade, abra um chamado dentro do sistema.@endif

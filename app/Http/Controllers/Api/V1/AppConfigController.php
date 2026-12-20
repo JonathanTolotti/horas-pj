@@ -24,8 +24,8 @@ class AppConfigController extends Controller
 
         return response()->json(['data' => [
             ...AppVersion::cached($data['platform']),
-            'privacy_url' => config('mobile.privacy_url'),
-            'terms_url' => config('mobile.terms_url'),
+            'privacy_url' => route('legal.privacy'),
+            'terms_url' => route('legal.terms'),
             'server_time' => now()->toIso8601String(),
         ]]);
     }

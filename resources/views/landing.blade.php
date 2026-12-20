@@ -569,6 +569,8 @@
         <nav aria-label="Rodapé">
             <ul>
                 <li><a href="{{ route('api-docs') }}">API</a></li>
+                <li><a href="{{ route('legal.privacy') }}">Privacidade</a></li>
+                <li><a href="{{ route('legal.terms') }}">Termos de uso</a></li>
                 <li><a href="{{ route('login') }}">Entrar</a></li>
                 <li><a href="{{ route('register') }}">Cadastrar</a></li>
             </ul>

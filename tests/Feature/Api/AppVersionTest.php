@@ -19,7 +19,6 @@ function appVersion(array $data = []): AppVersion
 
 describe('GET /app/config', function () {
     test('é público e devolve a versão cadastrada', function () {
-        config(['mobile.privacy_url' => 'https://horas.test/privacidade']);
         appVersion(['release_notes' => 'Novidades']);
 
         $this->getJson('/api/v1/app/config?platform=android')
@@ -28,8 +27,9 @@ describe('GET /app/config', function () {
             ->assertJsonPath('data.latest_version', '1.10.0')
             ->assertJsonPath('data.min_version', '1.9.0')
             ->assertJsonPath('data.release_notes', 'Novidades')
-            ->assertJsonPath('data.privacy_url', 'https://horas.test/privacidade')
-            ->assertJsonStructure(['data' => ['store_url', 'terms_url', 'server_time']]);
+            ->assertJsonPath('data.privacy_url', url('/privacidade'))
+            ->assertJsonPath('data.terms_url', url('/termos'))
+            ->assertJsonStructure(['data' => ['store_url', 'server_time']]);
     });
 
     test('sem cadastro usa os valores padrão', function () {

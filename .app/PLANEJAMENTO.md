@@ -292,7 +292,7 @@ O app compara a própria versão com a de produção e bloqueia (abaixo de `min_
 ```ts
 export type AppConfig = {
   platform: 'ios' | 'android'; latest_version: string; min_version: string;
-  store_url: string | null; release_notes: string | null; privacy_url: string | null; terms_url: string | null; server_time: string;
+  store_url: string | null; release_notes: string | null; privacy_url: string; terms_url: string; server_time: string;
 };
 ```
 - iOS `store_url`: `https://apps.apple.com/app/id{APP_ID}`; para abrir direto na App Store use `itms-apps://apps.apple.com/app/id{APP_ID}`. Android: `market://details?id=br.com.horaspj.app` com fallback para a URL https.
@@ -357,7 +357,8 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 - [x] Testes Pest correspondentes (`IdempotencyTest`, `OfflineTrackingTest`, `AppVersionTest`)
 
 ### Antes de publicar o app
-- [ ] Páginas públicas de política de privacidade e termos de uso (`MOBILE_PRIVACY_URL`, `MOBILE_TERMS_URL`)
+- [x] Páginas públicas `/privacidade` e `/termos`
+- [ ] Preencher `LEGAL_NAME`, `LEGAL_DOCUMENT`, `LEGAL_EMAIL` e `LEGAL_FORUM` em produção e revisar os textos com um advogado
 - [ ] Link da App Store no painel admin (depende do APP_ID)
 - [ ] **B4** Exclusão de conta + página web "Como excluir sua conta"
 - [ ] **B16** Registro de `X-App-Version`/`X-Platform`
@@ -396,7 +397,7 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 | 2026-12-20 | B27: `POST /tracking/stop` aceita `client_uuid`; se o cronômetro ativo for outro → 404 | Uma parada offline atrasada não pode encerrar o cronômetro iniciado depois |
 | 2026-12-20 | B20: sem seeder; plataforma ainda não cadastrada usa os valores de `config/mobile.php` (1.0.0) | Funciona em produção sem passo extra |
 | 2026-12-20 | B22: a versão é conferida antes da autenticação; versão em formato desconhecido não bloqueia | O login de uma versão antiga já recebe 426 |
-| 2026-12-20 | `store_url`, `privacy_url` e `terms_url` podem vir `null` em `/app/config` | As páginas e o link da App Store ainda não existem |
+| 2026-12-20 | `store_url` pode vir `null` em `/app/config`; `privacy_url` e `terms_url` apontam para `/privacidade` e `/termos` | O link da App Store depende do APP_ID |
 
 ---
 
