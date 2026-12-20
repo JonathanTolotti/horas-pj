@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Exceptions\TrackingConflictException;
 use App\Models\ActiveTracking;
 use App\Models\Project;
 use App\Models\Setting;
 use App\Models\TimeEntry;
 use Carbon\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Regras do cronômetro (tracking no servidor), compartilhadas entre a web e a API.
@@ -26,17 +28,25 @@ class TrackingService
      * Inicia o cronômetro. Se já houver um em andamento, devolve o existente
      * (idempotente) e informa que não foi criado agora.
      *
+     * @param  ?Carbon  $startedAt  horário do aparelho (início offline); padrão: agora
+     * @param  ?string  $clientUuid  identificador do cronômetro no aparelho
      * @return array{tracking: ActiveTracking, created: bool}
+     *
+     * @throws TrackingConflictException se o cronômetro ativo for outro
      */
-    public function start(int $userId): array
+    public function start(int $userId, ?Carbon $startedAt = null, ?string $clientUuid = null): array
     {
         $existing = ActiveTracking::getForUser($userId);
 
         if ($existing) {
+            if ($clientUuid && $existing->client_uuid !== $clientUuid) {
+                throw new TrackingConflictException($existing);
+            }
+
             return ['tracking' => $existing, 'created' => false];
         }
 
-        return ['tracking' => ActiveTracking::startForUser($userId), 'created' => true];
+        return ['tracking' => ActiveTracking::startForUser($userId, $startedAt, $clientUuid), 'created' => true];
     }
 
     /**
@@ -60,6 +70,13 @@ class TrackingService
 
         $now = $stoppedAt ?? now();
         $startedAt = $tracking->started_at;
+
+        if ($stoppedAt && $stoppedAt->lt($startedAt)) {
+            throw ValidationException::withMessages([
+                'stopped_at' => 'O horário de término deve ser posterior ao de início.',
+            ]);
+        }
+
         $settings = Setting::where('user_id', $userId)->first();
         $autoSave = $save && ($settings?->auto_save_tracking ?? false);
         $crossedMidnight = ! $startedAt->isSameDay($now);

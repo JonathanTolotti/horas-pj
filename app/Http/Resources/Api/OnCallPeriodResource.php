@@ -14,6 +14,7 @@ class OnCallPeriodResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
             'start_datetime' => $this->start_datetime->toIso8601String(),
             'end_datetime' => $this->end_datetime->toIso8601String(),
             'hourly_rate' => (float) $this->hourly_rate,

@@ -15,6 +15,8 @@ class StoreOnCallRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Gerado no aparelho, para reenviar sem duplicar
+            'client_uuid' => 'nullable|uuid',
             'start_datetime' => 'required|date',
             'end_datetime' => 'required|date|after:start_datetime',
             // Só projetos do próprio usuário
@@ -27,6 +29,7 @@ class StoreOnCallRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'client_uuid.uuid' => 'Identificador inválido.',
             'start_datetime.required' => 'A data/hora de início é obrigatória.',
             'start_datetime.date' => 'Data/hora de início inválida.',
             'end_datetime.required' => 'A data/hora de fim é obrigatória.',

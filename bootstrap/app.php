@@ -23,9 +23,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'ability'    => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
             'abilities'  => \Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,
             'verified.api' => \App\Http\Middleware\EnsureEmailIsVerifiedApi::class,
+            'idempotency' => \App\Http\Middleware\Idempotency::class,
         ]);
 
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureTwoFactorAuthenticated::class);
+
+        // Primeiro do grupo, para o header sair também nos erros (401, 429...)
+        $middleware->prependToGroup('api', \App\Http\Middleware\AddServerTimeHeader::class);
 
         // Excluir webhook do CSRF
         $middleware->validateCsrfTokens(except: [

@@ -11,6 +11,7 @@ class OnCallPeriod extends Model
 {
     protected $fillable = [
         'user_id',
+        'client_uuid',
         'project_id',
         'start_datetime',
         'end_datetime',

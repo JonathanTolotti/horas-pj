@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Exceptions\TrackingConflictException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StartTrackingRequest;
+use App\Http\Requests\Api\StopTrackingRequest;
 use App\Http\Resources\Api\TimeEntryResource;
 use App\Models\ActiveTracking;
 use App\Services\TrackingService;
@@ -22,10 +25,23 @@ class TrackingController extends Controller
 
     /**
      * Idempotente: se já houver um cronômetro rodando, devolve o existente (200).
+     * Com "client_uuid" diferente do cronômetro ativo, responde 409 com o que está rodando.
      */
-    public function start(Request $request): JsonResponse
+    public function start(StartTrackingRequest $request): JsonResponse
     {
-        ['tracking' => $tracking, 'created' => $created] = $this->tracking->start($request->user()->id);
+        try {
+            ['tracking' => $tracking, 'created' => $created] = $this->tracking->start(
+                $request->user()->id,
+                $request->startedAt(),
+                $request->validated('client_uuid'),
+            );
+        } catch (TrackingConflictException $e) {
+            return response()->json([
+                'error' => 'tracking_conflict',
+                'message' => $e->getMessage(),
+                'active' => $this->present($e->active),
+            ], 409);
+        }
 
         return response()->json(['data' => $this->present($tracking)], $created ? 201 : 200);
     }
@@ -34,11 +50,9 @@ class TrackingController extends Controller
      * Para o cronômetro. Com "save": false, apenas encerra (o app cria o lançamento).
      * Sem o parâmetro, aplica o auto-save das configurações, como a web.
      */
-    public function stop(Request $request): JsonResponse
+    public function stop(StopTrackingRequest $request): JsonResponse
     {
-        $request->validate(['save' => ['sometimes', 'boolean']]);
-
-        $result = $this->tracking->stop($request->user()->id, null, $request->boolean('save', true));
+        $result = $this->tracking->stop($request->user()->id, $request->stoppedAt(), $request->boolean('save', true));
 
         if (! $result) {
             return response()->json(['message' => 'Nenhum cronômetro ativo.'], 404);
@@ -68,6 +82,7 @@ class TrackingController extends Controller
 
         return [
             'active' => true,
+            'client_uuid' => $tracking->client_uuid,
             'date' => $tracking->date->format('Y-m-d'),
             'start_time' => substr((string) $tracking->start_time, 0, 5),
             'started_at' => $tracking->started_at->toIso8601String(),

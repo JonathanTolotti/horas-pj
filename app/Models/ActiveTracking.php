@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ class ActiveTracking extends Model
 
     protected $fillable = [
         'user_id',
+        'client_uuid',
         'date',
         'start_time',
         'started_at',
@@ -32,17 +34,18 @@ class ActiveTracking extends Model
         return static::where('user_id', $userId)->first();
     }
 
-    public static function startForUser(int $userId): self
+    public static function startForUser(int $userId, ?Carbon $startedAt = null, ?string $clientUuid = null): self
     {
         static::where('user_id', $userId)->delete();
 
-        $now = now();
+        $startedAt ??= now();
 
         return static::create([
             'user_id' => $userId,
-            'date' => $now->toDateString(),
-            'start_time' => $now->format('H:i'),
-            'started_at' => $now,
+            'client_uuid' => $clientUuid,
+            'date' => $startedAt->toDateString(),
+            'start_time' => $startedAt->format('H:i'),
+            'started_at' => $startedAt,
         ]);
     }
 

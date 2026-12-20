@@ -486,7 +486,7 @@ curl -X GET {{ config('app.url') }}/api/v1/me \
                     <span class="path">/api/v1/tracking/start</span>
                     <span class="badge-free">Grátis</span>
                 </div>
-                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Inicia o tracking. Retorna <code>HTTP 409</code> se já existe um tracking ativo.</p>
+                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Inicia o tracking. Se já houver um ativo, devolve o existente com <code>HTTP 200</code>. Campos opcionais: <code>started_at</code> (ISO 8601, até 7 dias atrás) e <code>client_uuid</code>. Se o <code>client_uuid</code> for diferente do tracking ativo, responde <code>HTTP 409</code> com <code>tracking_conflict</code>.</p>
             </div>
 
             <div class="endpoint">
@@ -495,7 +495,7 @@ curl -X GET {{ config('app.url') }}/api/v1/me \
                     <span class="path">/api/v1/tracking/stop</span>
                     <span class="badge-free">Grátis</span>
                 </div>
-                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Para o tracking e retorna as horas trabalhadas. Não salva o lançamento automaticamente — use <code>POST /time-entries</code> para registrar.</p>
+                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Para o tracking. Se o salvamento automático estiver ligado nas configurações, cria o lançamento; envie <code>save: false</code> para apenas encerrar. Campo opcional: <code>stopped_at</code> (ISO 8601).</p>
                 <div class="code-block" style="margin-top: 1rem;">
 <span class="comment">// Resposta 200</span>
 {

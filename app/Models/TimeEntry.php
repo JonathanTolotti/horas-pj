@@ -15,6 +15,7 @@ class TimeEntry extends Model
 
     protected $fillable = [
         'user_id',
+        'client_uuid',
         'project_id',
         'on_call_period_id',
         'invoice_id',

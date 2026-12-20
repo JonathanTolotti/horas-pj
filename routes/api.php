@@ -41,7 +41,7 @@ Route::prefix('v1')->group(function () {
         // --------------------------------------------------------------
         // Exige e-mail confirmado
         // --------------------------------------------------------------
-        Route::middleware('verified.api')->group(function () {
+        Route::middleware(['verified.api', 'idempotency'])->group(function () {
 
             // Painel do ciclo (Dashboard Beta)
             Route::get('/dashboard', [DashboardController::class, 'show'])->middleware('ability:dashboard:read');
@@ -56,6 +56,7 @@ Route::prefix('v1')->group(function () {
             Route::middleware('ability:time-entries:write')->group(function () {
                 Route::post('/time-entries', [TimeEntryController::class, 'store']);
                 Route::delete('/time-entries/{id}', [TimeEntryController::class, 'destroy'])->whereNumber('id');
+                Route::delete('/time-entries/by-client-uuid/{uuid}', [TimeEntryController::class, 'destroyByClientUuid'])->whereUuid('uuid');
             });
 
             // Ajustes do ciclo
@@ -117,6 +118,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('/on-call/recalculate', [OnCallController::class, 'recalculate']);
                 Route::put('/on-call/{id}', [OnCallController::class, 'update'])->whereNumber('id');
                 Route::delete('/on-call/{id}', [OnCallController::class, 'destroy'])->whereNumber('id');
+                Route::delete('/on-call/by-client-uuid/{uuid}', [OnCallController::class, 'destroyByClientUuid'])->whereUuid('uuid');
             });
         });
     });

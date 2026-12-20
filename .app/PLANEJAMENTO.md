@@ -144,12 +144,12 @@ export type CycleDay = {
 };
 
 export type TimeEntry = {
-  id: number; date: string; start_time: string /* HH:MM */; end_time: string; hours: number;
+  id: number; client_uuid: string | null; date: string; start_time: string /* HH:MM */; end_time: string; hours: number;
   description: string; project_id: number | null; project_name: string | null; on_call_period_id: number | null;
 };
 
 export type OnCallPeriod = {
-  id: number; start_datetime: string; end_datetime: string; hourly_rate: number;
+  id: number; client_uuid: string | null; start_datetime: string; end_datetime: string; hourly_rate: number;
   total_hours: number; worked_hours: number; on_call_hours: number;
   project_id: number | null; project_name: string | null; description: string | null;
 };
@@ -178,7 +178,7 @@ export type DashboardPayload = {
 
 export type TrackingStatus =
   | { active: false }
-  | { active: true; date: string; start_time: string; started_at: string /* ISO 8601 com fuso */ };
+  | { active: true; client_uuid: string | null; date: string; start_time: string; started_at: string /* ISO 8601 com fuso */ };
 
 export type TrackingStopResult = {
   end_time: string; stopped_at: string; tracking: { date: string; start_time: string; started_at: string };
@@ -352,9 +352,9 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 
 ### Fase 1b: Versão e offline (≈ 1 semana)
 - [ ] **B7, B20, B21, B22** `GET /app/config`, `app_versions`, tela no admin, comando `mobile:release`, middleware 426
-- [ ] **B23, B24, B25** `client_uuid`, idempotência, deletes tolerantes
-- [ ] **B26, B27, B29** Cronômetro com horário do cliente, `save=false`, `X-Server-Time`
-- [ ] Testes Pest correspondentes
+- [x] **B23, B24, B25** `client_uuid`, idempotência, deletes tolerantes
+- [x] **B26, B27, B29** Cronômetro com horário do cliente, `save=false`, `X-Server-Time`
+- [ ] Testes Pest correspondentes (`IdempotencyTest` e `OfflineTrackingTest` escritos; falta `AppVersionTest`)
 
 ### Antes de publicar o app
 - [ ] **B4** Exclusão de conta + página web "Como excluir sua conta"
@@ -386,6 +386,11 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 | 2026-12-19 | Fase 1: o recalcular sobreaviso da web passou a respeitar o dia de início do ciclo (via `OnCallService`) | Mesma regra da listagem do painel |
 | 2026-12-19 | Fase 1: projetos, empresas e configurações da API passaram a responder via Resources (números como número, sem `user_id`) | T12; pode afetar integrações que liam strings |
 | 2026-12-19 | Fase 1: limites de taxa `mobile-auth` (10/min por IP), `mobile-register` (3/h por IP), `mobile-verification` (1/min por usuário) e 5 tentativas de login por e-mail+IP | Cadastro sem reCAPTCHA e proteção contra força bruta |
+| 2026-12-20 | B24: só respostas de sucesso ficam guardadas por 24 h | Uma operação recusada (409/422) pode ser corrigida e reenviada com a mesma chave |
+| 2026-12-20 | B24: mesma chave com dados diferentes → 422; mesma chave ainda em processamento → 429 com `Retry-After` | Não descartar uma edição em silêncio; o app já respeita o 429 |
+| 2026-12-20 | B24 vale para todas as escritas com e-mail verificado, inclusive as que têm `client_uuid` | Uma regra só; o `client_uuid` cobre o reenvio depois de 24 h |
+| 2026-12-20 | B26: cronômetro iniciado na web (sem `client_uuid`) também gera 409 para o app | É outro cronômetro; o usuário escolhe qual manter |
+| 2026-12-20 | B27: `stopped_at` igual ao `started_at` é aceito | Iniciar e parar no mesmo segundo não deve virar conflito |
 
 ---
 

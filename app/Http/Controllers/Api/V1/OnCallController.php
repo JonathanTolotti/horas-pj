@@ -8,6 +8,7 @@ use App\Http\Resources\Api\OnCallPeriodResource;
 use App\Models\OnCallPeriod;
 use App\Services\OnCallService;
 use App\Services\TimeCalculatorService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -35,7 +36,22 @@ class OnCallController extends Controller
 
     public function store(StoreOnCallRequest $request): JsonResponse
     {
-        $period = $this->onCall->create($request->user()->id, $request->validated());
+        $userId = $request->user()->id;
+        $clientUuid = $request->validated('client_uuid');
+
+        // Reenvio de um período que já chegou: devolve o existente
+        if ($clientUuid && $existing = $this->findByClientUuid($userId, $clientUuid)) {
+            return (new OnCallPeriodResource($existing))->response()->setStatusCode(200);
+        }
+
+        try {
+            $period = $this->onCall->create($userId, $request->validated());
+        } catch (UniqueConstraintViolationException $e) {
+            // Duas requisições simultâneas com o mesmo client_uuid
+            $existing = $clientUuid ? $this->findByClientUuid($userId, $clientUuid) : null;
+
+            return (new OnCallPeriodResource($existing ?? throw $e))->response()->setStatusCode(200);
+        }
 
         return (new OnCallPeriodResource($period))->response()->setStatusCode(201);
     }
@@ -49,10 +65,31 @@ class OnCallController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $period = OnCallPeriod::forUser($request->user()->id)->findOrFail($id);
+        return $this->deletePeriod(OnCallPeriod::forUser($request->user()->id)->find($id));
+    }
+
+    /**
+     * Para quando o app ainda não conhece o id do servidor.
+     */
+    public function destroyByClientUuid(Request $request, string $uuid): JsonResponse
+    {
+        return $this->deletePeriod($this->findByClientUuid($request->user()->id, $uuid));
+    }
+
+    private function deletePeriod(?OnCallPeriod $period): JsonResponse
+    {
+        if (! $period) {
+            return response()->json(['message' => 'Período de sobreaviso não encontrado.'], 404);
+        }
+
         $this->onCall->delete($period);
 
         return response()->json(['message' => 'Período de sobreaviso excluído com sucesso.']);
+    }
+
+    private function findByClientUuid(int $userId, string $uuid): ?OnCallPeriod
+    {
+        return OnCallPeriod::forUser($userId)->where('client_uuid', $uuid)->with('project')->first();
     }
 
     public function recalculate(Request $request): JsonResponse

@@ -27,7 +27,7 @@ class OnCallService
     }
 
     /**
-     * @param  array{start_datetime: string, end_datetime: string, project_id?: ?int, hourly_rate?: mixed, description?: ?string}  $data
+     * @param  array{start_datetime: string, end_datetime: string, project_id?: ?int, hourly_rate?: mixed, description?: ?string, client_uuid?: ?string}  $data
      */
     public function create(int $userId, array $data): OnCallPeriod
     {
@@ -37,6 +37,7 @@ class OnCallService
 
         $period = OnCallPeriod::create([
             'user_id' => $userId,
+            'client_uuid' => $data['client_uuid'] ?? null,
             'project_id' => $data['project_id'] ?? null,
             'start_datetime' => $start,
             'end_datetime' => $end,

@@ -15,6 +15,8 @@ class StoreTimeEntryRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Gerado no aparelho, para reenviar sem duplicar
+            'client_uuid' => 'nullable|uuid',
             'date' => 'required|date',
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
@@ -27,6 +29,7 @@ class StoreTimeEntryRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'client_uuid.uuid' => 'Identificador inválido.',
             'date.required' => 'A data é obrigatória.',
             'date.date' => 'Data inválida.',
             'start_time.required' => 'A hora de início é obrigatória.',
