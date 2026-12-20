@@ -46,8 +46,8 @@
         h1, h2 { font-family: 'Bricolage Grotesque', 'Inter', sans-serif; letter-spacing: -.02em; line-height: 1.2; }
         h1 { margin: 0; font-size: clamp(32px, 6vw, 44px); font-weight: 600; }
         h2 { margin: 40px 0 0; font-size: 24px; font-weight: 600; }
-        p, ul { margin: 12px 0 0; }
-        ul { padding-left: 22px; }
+        p, ul, ol { margin: 12px 0 0; }
+        ul, ol { padding-left: 22px; }
         li + li { margin-top: 6px; }
         .updated { color: var(--muted); font-size: 15px; }
         .table { margin-top: 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -77,7 +77,9 @@
 <main>
     <div class="wrap">
         <h1>@yield('title')</h1>
+        @sectionMissing('plain')
         <p class="updated">Última atualização: {{ \Illuminate\Support\Carbon::parse(config('legal.updated_at'))->format('d/m/Y') }}</p>
+        @endif
         @yield('content')
     </div>
 </main>

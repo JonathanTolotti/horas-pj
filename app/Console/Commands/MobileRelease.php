@@ -36,6 +36,13 @@ class MobileRelease extends Command
         }
 
         $record = AppVersion::forPlatform($platform);
+
+        if ($platform === 'android' && ! $record->store_url) {
+            $this->error('O Android é distribuído por APK. Publique a versão no painel admin.');
+
+            return self::FAILURE;
+        }
+
         $min ??= $record->min_version;
 
         if (AppVersion::isLower($version, $min)) {

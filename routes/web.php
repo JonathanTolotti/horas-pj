@@ -15,6 +15,7 @@ use App\Http\Controllers\SupervisorController;
 use App\Http\Controllers\SupervisorAccessController;
 use App\Http\Controllers\AdminAppVersionController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AppDownloadController;
 use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\MonthlyAdjustmentController;
 use App\Http\Controllers\ExportController;
@@ -46,6 +47,12 @@ Route::get('/api-docs', function () {
 // Páginas legais (públicas; também abertas pelo app mobile)
 Route::view('/privacidade', 'legal.privacy')->name('legal.privacy');
 Route::view('/termos', 'legal.terms')->name('legal.terms');
+
+// Download público do app (link enviado pelo próprio app quando há atualização)
+Route::get('/baixar-app', [AppDownloadController::class, 'show'])->name('app.download');
+Route::get('/baixar-app/android', [AppDownloadController::class, 'android'])
+    ->middleware('throttle:30,1')
+    ->name('app.download.android');
 
 // Autenticação de Dois Fatores
 Route::middleware('auth')->group(function () {
@@ -323,6 +330,11 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(functio
     Route::put('/app-versions/{platform}', [AdminAppVersionController::class, 'update'])
         ->whereIn('platform', ['ios', 'android'])
         ->name('admin.app-versions.update');
+    Route::post('/app-versions/android/apk/parts', [AdminAppVersionController::class, 'uploadApk'])
+        ->name('admin.app-versions.apk.upload');
+    Route::post('/app-versions/android/apk', [AdminAppVersionController::class, 'publishApk'])
+        ->middleware('throttle:10,1')
+        ->name('admin.app-versions.apk.publish');
 
     Route::get('/changelogs', [ChangelogController::class, 'adminIndex'])->name('admin.changelogs.index');
     Route::post('/changelogs', [ChangelogController::class, 'store'])->name('admin.changelogs.store');

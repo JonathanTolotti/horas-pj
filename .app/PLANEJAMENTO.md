@@ -359,6 +359,7 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 ### Antes de publicar o app
 - [x] Páginas públicas `/privacidade` e `/termos`
 - [ ] Preencher `LEGAL_NAME`, `LEGAL_DOCUMENT`, `LEGAL_EMAIL` e `LEGAL_FORUM` em produção e revisar os textos com um advogado
+- [x] Distribuição do APK pelo site (`/baixar-app`), com envio e validação no painel admin
 - [ ] Link da App Store no painel admin (depende do APP_ID)
 - [ ] **B4** Exclusão de conta + página web "Como excluir sua conta"
 - [ ] **B16** Registro de `X-App-Version`/`X-Platform`
@@ -398,6 +399,10 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 | 2026-12-20 | B20: sem seeder; plataforma ainda não cadastrada usa os valores de `config/mobile.php` (1.0.0) | Funciona em produção sem passo extra |
 | 2026-12-20 | B22: a versão é conferida antes da autenticação; versão em formato desconhecido não bloqueia | O login de uma versão antiga já recebe 426 |
 | 2026-12-20 | `store_url` pode vir `null` em `/app/config`; `privacy_url` e `terms_url` apontam para `/privacidade` e `/termos` | O link da App Store depende do APP_ID |
+| 2026-12-20 | Android distribuído por APK pelo próprio site, sem lojas por enquanto. `store_url` (em `/app/config` e no 426) aponta para `/baixar-app`; se o admin preencher o link da loja, ele passa a valer | Pedido do responsável pelo produto |
+| 2026-12-20 | A versão em produção do Android vem do APK publicado no painel; `mobile:release android` só funciona com o link da loja preenchido | Evitar anunciar uma versão sem arquivo |
+| 2026-12-20 | O APK precisa ser release, do pacote `br.com.horaspj.app`, com assinatura v2/v3 válida, mesmo certificado e `versionCode` e versão maiores que os atuais. Publicar exige a senha do admin | O Android recusa atualização com outro certificado ou versionCode menor; evita distribuir arquivo adulterado |
+| 2026-12-20 | O APK é enviado em partes de 768 KB | Não depender do limite de upload do PHP e do nginx |
 
 ---
 

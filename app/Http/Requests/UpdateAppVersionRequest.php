@@ -13,6 +13,19 @@ class UpdateAppVersionRequest extends FormRequest
         return true; // a rota já exige admin
     }
 
+    protected function prepareForValidation(): void
+    {
+        // Sem loja, a versão em produção do Android é a do APK publicado
+        if ($this->route('platform') === 'android' && ! $this->store_url) {
+            $this->merge(['latest_version' => $this->current()->latest_version]);
+        }
+    }
+
+    private function current(): AppVersion
+    {
+        return AppVersion::forPlatform($this->route('platform'));
+    }
+
     public function rules(): array
     {
         return [
@@ -26,8 +39,20 @@ class UpdateAppVersionRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
-            if ($validator->errors()->isEmpty() && AppVersion::isLower($this->latest_version, $this->min_version)) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            if (AppVersion::isLower($this->latest_version, $this->min_version)) {
                 $validator->errors()->add('min_version', 'A versão mínima não pode ser maior que a versão em produção.');
+
+                return;
+            }
+
+            // Não bloquear usuários sem dar um link para atualizar
+            $current = $this->current();
+            if (AppVersion::isLower($current->min_version, $this->min_version) && ! $this->store_url && ! $current->apk_path) {
+                $validator->errors()->add('min_version', 'Informe o link da loja ou publique um APK antes de exigir uma versão.');
             }
         }];
     }

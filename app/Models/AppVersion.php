@@ -21,6 +21,19 @@ class AppVersion extends Model
         'min_version',
         'store_url',
         'release_notes',
+        'apk_path',
+        'apk_version',
+        'apk_version_code',
+        'apk_size',
+        'apk_sha256',
+        'apk_cert_sha256',
+        'apk_uploaded_at',
+    ];
+
+    protected $casts = [
+        'apk_version_code' => 'integer',
+        'apk_size' => 'integer',
+        'apk_uploaded_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -39,8 +52,15 @@ class AppVersion extends Model
         return static::firstOrNew(['platform' => $platform], [
             'latest_version' => config('mobile.default_version'),
             'min_version' => config('mobile.default_version'),
-            'store_url' => config("mobile.store_urls.{$platform}"),
         ]);
+    }
+
+    /**
+     * Onde o usuário atualiza o app: a loja, se houver link, ou a página pública do APK.
+     */
+    public function downloadUrl(): ?string
+    {
+        return $this->store_url ?: ($this->apk_path ? route('app.download') : null);
     }
 
     /**
@@ -57,7 +77,7 @@ class AppVersion extends Model
                 'platform' => $platform,
                 'latest_version' => $version->latest_version,
                 'min_version' => $version->min_version,
-                'store_url' => $version->store_url,
+                'store_url' => $version->downloadUrl(),
                 'release_notes' => $version->release_notes,
             ];
         });

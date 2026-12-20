@@ -569,6 +569,9 @@
         <nav aria-label="Rodapé">
             <ul>
                 <li><a href="{{ route('api-docs') }}">API</a></li>
+                @if($appUrl = \App\Models\AppVersion::cached('android')['store_url'])
+                    <li><a href="{{ $appUrl }}">Baixar o app</a></li>
+                @endif
                 <li><a href="{{ route('legal.privacy') }}">Privacidade</a></li>
                 <li><a href="{{ route('legal.terms') }}">Termos de uso</a></li>
                 <li><a href="{{ route('login') }}">Entrar</a></li>
