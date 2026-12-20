@@ -65,5 +65,13 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => 'Aguarde um minuto antes de pedir um novo e-mail de confirmação.',
                 ], 429));
         });
+
+        // Exclusão de conta: impede descobrir a senha por tentativas com um token vazado
+        RateLimiter::for('account-deletion', function (Request $request) {
+            return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip())
+                ->response(fn (Request $request, array $headers) => response()->json([
+                    'message' => 'Muitas tentativas. Aguarde um minuto e tente novamente.',
+                ], 429, $headers));
+        });
     })
     ->create();

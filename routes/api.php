@@ -41,6 +41,9 @@ Route::prefix('v1')->group(function () {
         // Liberado mesmo com e-mail não confirmado
         // --------------------------------------------------------------
         Route::get('/me', [MeController::class, 'show']);
+        Route::delete('/me', [MeController::class, 'destroy'])
+            ->middleware('throttle:account-deletion')
+            ->withoutMiddleware(EnsureMobileAppVersion::class);
         Route::post('/auth/logout', [AuthController::class, 'logout'])
             ->withoutMiddleware(EnsureMobileAppVersion::class);
         Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])

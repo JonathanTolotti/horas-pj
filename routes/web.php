@@ -47,6 +47,7 @@ Route::get('/api-docs', function () {
 // Páginas legais (públicas; também abertas pelo app mobile)
 Route::view('/privacidade', 'legal.privacy')->name('legal.privacy');
 Route::view('/termos', 'legal.terms')->name('legal.terms');
+Route::view('/excluir-conta', 'legal.delete-account')->name('legal.delete-account');
 
 // Download público do app (link enviado pelo próprio app quando há atualização)
 Route::get('/baixar-app', [AppDownloadController::class, 'show'])->name('app.download');

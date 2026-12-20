@@ -104,7 +104,7 @@ POST /api/v1/auth/forgot-password   { email } → 200 { message }  (resposta sem
 POST   /api/v1/auth/logout                        (sem verified) → 204, revoga o token atual
 POST   /api/v1/email/verification-notification     (sem verified) → 200 { message } (throttle 1/min)
 GET    /api/v1/me                                  (sem verified) → UserPayload
-DELETE /api/v1/me  { password }                    (sem verified) → 204
+DELETE /api/v1/me  { password }                    (sem verified) → 204 | 422 { errors: { password } } | 429 (5/min)
 GET    /api/v1/app/config?platform=ios|android     (público) → AppConfig (seção 4.2)
 
 GET    /api/v1/dashboard?month=YYYY-MM             → DashboardPayload
@@ -361,7 +361,7 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 - [ ] Preencher `LEGAL_NAME`, `LEGAL_DOCUMENT`, `LEGAL_EMAIL` e `LEGAL_FORUM` em produção e revisar os textos com um advogado
 - [x] Distribuição do APK pelo site (`/baixar-app`), com envio e validação no painel admin
 - [ ] Link da App Store no painel admin (depende do APP_ID)
-- [ ] **B4** Exclusão de conta + página web "Como excluir sua conta"
+- [x] **B4** Exclusão de conta (`DELETE /me`) + página pública `/excluir-conta` (testes em `AccountDeletionTest`)
 - [ ] **B16** Registro de `X-App-Version`/`X-Platform`
 - [ ] **B17** Documentação em `resources/views/api-docs.blade.php`
 - [ ] Usuário demo premium com e-mail verificado na homologação (para a revisão da Apple e os testes E2E)
@@ -403,6 +403,9 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 | 2026-12-20 | A versão em produção do Android vem do APK publicado no painel; `mobile:release android` só funciona com o link da loja preenchido | Evitar anunciar uma versão sem arquivo |
 | 2026-12-20 | O APK precisa ser release, do pacote `br.com.horaspj.app`, com assinatura v2/v3 válida, mesmo certificado e `versionCode` e versão maiores que os atuais. Publicar exige a senha do admin | O Android recusa atualização com outro certificado ou versionCode menor; evita distribuir arquivo adulterado |
 | 2026-12-20 | O APK é enviado em partes de 768 KB | Não depender do limite de upload do PHP e do nginx |
+| 2026-12-20 | B4: site e API usam o mesmo `AccountDeletionService`, que também apaga arquivos, tokens, sessões e pedidos de redefinição de senha | Essas partes não saem pela cascata do banco |
+| 2026-12-20 | B4: `payment_logs` é mantido sem vínculo com o usuário | Registros de pagamento, como informa a política de privacidade |
+| 2026-12-20 | B4: `DELETE /me` funciona em versão bloqueada do app e aceita qualquer token do usuário, pois exige a senha | Excluir a conta não pode depender de atualizar o app |
 
 ---
 

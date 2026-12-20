@@ -33,7 +33,7 @@
 
             <p class="text-gray-400 mb-6">
                 Tem certeza que deseja excluir sua conta? Todos os seus dados, incluindo lançamentos de horas,
-                projetos e configurações serão permanentemente removidos. Digite sua senha para confirmar.
+                projetos, configurações e arquivos enviados, serão permanentemente removidos. Digite sua senha para confirmar.
             </p>
 
             <div class="mb-6">

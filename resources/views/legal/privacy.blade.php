@@ -52,8 +52,8 @@
     <p>O aplicativo guarda no aparelho o acesso à conta e uma cópia dos dados, para funcionar sem internet. Se você ativar o desbloqueio por biometria, a verificação é feita pelo próprio aparelho: não recebemos sua digital nem seu rosto.</p>
 
     <h2 id="exclusao">6. Por quanto tempo guardamos</h2>
-    <p>Mantemos os dados enquanto a conta existir. Você pode excluí-la em <strong>Perfil</strong>, no site, confirmando a senha. A exclusão é definitiva e remove o cadastro e os registros da conta.</p>
-    <p>Arquivos enviados e cópias de segurança não saem no mesmo instante e são removidos depois. Podemos manter registros de pagamento e de segurança pelo prazo exigido por lei ou necessário para a defesa de direitos.</p>
+    <p>Mantemos os dados enquanto a conta existir. Você pode excluí-la no site ou no aplicativo, confirmando a senha: veja <a href="{{ route('legal.delete-account') }}">como excluir sua conta</a>. A exclusão é definitiva e remove o cadastro, os registros e os arquivos enviados.</p>
+    <p>As cópias de segurança não são alteradas no mesmo instante e são removidas depois. Podemos manter registros de pagamento e de segurança pelo prazo exigido por lei ou necessário para a defesa de direitos.</p>
 
     <h2>7. Seus direitos</h2>
     <p>Pela LGPD, você pode pedir:</p>

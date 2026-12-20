@@ -50,7 +50,7 @@
     <p>Respondemos pelos danos que causarmos, na forma da lei. Não respondemos por prejuízos causados por dados incorretos informados por você, uso em desacordo com estes termos ou acesso indevido decorrente de descuido com a sua senha. Nada aqui reduz direitos garantidos pelo Código de Defesa do Consumidor.</p>
 
     <h2>10. Encerramento</h2>
-    <p>Você pode excluir sua conta quando quiser, em <strong>Perfil</strong>, no site. Podemos suspender contas que violem estes termos, avisando antes sempre que possível. Se o serviço for encerrado, avisaremos com antecedência para que você exporte seus dados, e devolveremos o valor do período pago e não usado.</p>
+    <p>Você pode <a href="{{ route('legal.delete-account') }}">excluir sua conta</a> quando quiser, no site ou no aplicativo. Podemos suspender contas que violem estes termos, avisando antes sempre que possível. Se o serviço for encerrado, avisaremos com antecedência para que você exporte seus dados, e devolveremos o valor do período pago e não usado.</p>
 
     <h2>11. Mudanças nos termos</h2>
     <p>Podemos atualizar estes termos. Mudanças importantes serão avisadas no sistema ou por e-mail antes de valerem. Se não concordar, você pode encerrar a conta.</p>

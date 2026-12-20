@@ -90,6 +90,7 @@
             <li><a href="{{ route('landing') }}">Página inicial</a></li>
             <li><a href="{{ route('legal.privacy') }}">Política de privacidade</a></li>
             <li><a href="{{ route('legal.terms') }}">Termos de uso</a></li>
+            <li><a href="{{ route('legal.delete-account') }}">Excluir conta</a></li>
         </ul>
     </nav>
 </footer>
