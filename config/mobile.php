@@ -9,7 +9,8 @@ return [
 
     // APK distribuído pelo site
     'apk' => [
-        'package' => 'br.com.horaspj.app',
+        // Pacote aceito neste servidor. O app de teste (sandbox) é br.com.horaspj.app.teste
+        'package' => env('MOBILE_APK_PACKAGE') ?: 'br.com.horaspj.app',
 
         // SHA-256 do certificado de assinatura. Sem ele, o primeiro APK publicado
         // define o certificado aceito nos próximos.

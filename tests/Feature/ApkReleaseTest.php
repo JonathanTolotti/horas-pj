@@ -206,6 +206,13 @@ test('o certificado configurado vale já no primeiro APK', function () {
     publishApk(makeApk())->assertOk();
 });
 
+test('o sandbox aceita só o pacote do app de teste', function () {
+    config(['mobile.apk.package' => 'br.com.horaspj.app.teste']);
+
+    publishApk(makeApk())->assertUnprocessable();
+    publishApk(makeApk(['package' => 'br.com.horaspj.app.teste']))->assertOk();
+});
+
 test('senha errada não publica e mantém o arquivo para nova tentativa', function () {
     publishApk(makeApk(), ['password' => 'errada'])->assertJsonValidationErrors('password');
 

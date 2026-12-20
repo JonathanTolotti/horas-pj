@@ -102,8 +102,10 @@ class ApkReleaseService
 
     private function ensureAllowed(AppVersion $version, array $apk): void
     {
-        if ($apk['package'] !== config('mobile.apk.package')) {
-            throw new InvalidApkException("Este APK é de outro aplicativo ({$apk['package']}).");
+        $package = config('mobile.apk.package');
+
+        if ($apk['package'] !== $package) {
+            throw new InvalidApkException("Este APK é de outro aplicativo ({$apk['package']}). Este servidor aceita só o {$package}.");
         }
 
         if (! preg_match(AppVersion::VERSION_REGEX, $apk['version_name'])) {
