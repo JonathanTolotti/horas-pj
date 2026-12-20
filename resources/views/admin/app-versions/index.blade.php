@@ -105,9 +105,7 @@
         <form
             id="apk-form"
             class="bg-gray-900 border border-gray-700 rounded-xl p-6 space-y-4"
-            data-parts-url="{{ route('admin.app-versions.apk.upload') }}"
             data-publish-url="{{ route('admin.app-versions.apk.publish') }}"
-            data-max-mb="{{ config('mobile.apk.max_mb') }}"
         >
             <div>
                 <h2 class="text-lg font-semibold text-white">Publicar APK do Android</h2>
@@ -127,11 +125,17 @@
                 </div>
             @endif
 
-            <div>
-                <label for="apk-file" class="block text-sm text-gray-400 mb-1">Arquivo APK de produção</label>
-                <input id="apk-file" type="file" accept=".apk,application/vnd.android.package-archive" required
-                    class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm">
-                <p class="text-xs text-gray-400 mt-1">A versão é lida do próprio arquivo e deve ser maior que a atual.</p>
+            <div class="text-sm space-y-2">
+                <p class="text-gray-400">Coloque o APK de produção nesta pasta do servidor e recarregue a página. A versão é lida do próprio arquivo e deve ser maior que a atual.</p>
+                <p class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-mono text-xs" style="overflow-wrap: anywhere">{{ \Illuminate\Support\Facades\Storage::path(\App\Services\ApkReleaseService::UPLOAD_DIR) }}</p>
+                @forelse($pendingApks as $file)
+                    <p class="text-white" style="overflow-wrap: anywhere">{{ $file['name'] }} ({{ number_format($file['size'] / 1048576, 1, ',', '.') }} MB), de {{ \Illuminate\Support\Carbon::createFromTimestamp($file['modified_at'], config('app.timezone'))->format('d/m/Y H:i') }}</p>
+                @empty
+                    <p class="text-yellow-300">Nenhum APK na pasta.</p>
+                @endforelse
+                @if(count($pendingApks) > 1)
+                    <p class="text-yellow-300">Deixe só o arquivo que será publicado.</p>
+                @endif
             </div>
 
             <div>
@@ -148,8 +152,8 @@
 
             <div class="flex items-center justify-between">
                 <span id="apk-status" class="text-sm text-gray-400" role="status"></span>
-                <button type="submit" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-medium rounded-lg transition-colors">
-                    Enviar e publicar
+                <button type="submit" @disabled(count($pendingApks) !== 1) class="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50">
+                    Validar e publicar
                 </button>
             </div>
         </form>
@@ -182,72 +186,41 @@
         document.getElementById('latest-android').readOnly = !androidStore.value;
     });
 
-    const APK_PART_SIZE = 768 * 1024; // cabe no limite padrão do PHP e do nginx
-
-    let sentApk = null; // envio completo, reaproveitado se só a senha estiver errada
-
-    async function sendApk(url, body) {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
-            body,
-        });
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            const errors = result.errors ? Object.values(result.errors).flat() : [];
-            const error = new Error(errors[0] ?? result.message ?? 'Não foi possível enviar o APK. Tente de novo.');
-            error.wrongPassword = Boolean(result.errors?.password);
-            throw error;
-        }
-        return result;
-    }
-
     document.getElementById('apk-form').addEventListener('submit', async event => {
         event.preventDefault();
         const form = event.currentTarget;
         const button = form.querySelector('button[type="submit"]');
         const status = document.getElementById('apk-status');
         const password = document.getElementById('apk-password');
-        const file = document.getElementById('apk-file').files[0];
-
-        if (file.size > form.dataset.maxMb * 1024 * 1024) {
-            showToast(`O APK deve ter no máximo ${form.dataset.maxMb} MB.`, TOAST_TYPES.ERROR);
-            return;
-        }
 
         button.disabled = true;
-        try {
-            const uploadId = sentApk?.file === file ? sentApk.uploadId : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c =>
-                (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
+        status.textContent = 'Validando o APK…';
 
-            for (let offset = sentApk?.file === file ? file.size : 0; offset < file.size; offset += APK_PART_SIZE) {
-                status.textContent = `Enviando: ${Math.floor(offset / file.size * 100)}%`;
-                const part = new FormData();
-                part.append('upload_id', uploadId);
-                part.append('offset', offset);
-                part.append('chunk', file.slice(offset, offset + APK_PART_SIZE), 'parte');
-                await sendApk(form.dataset.partsUrl, part);
+        try {
+            const response = await fetch(form.dataset.publishUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
+                body: JSON.stringify({
+                    release_notes: document.getElementById('apk-notes').value,
+                    password: password.value,
+                }),
+            });
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                const errors = result.errors ? Object.values(result.errors).flat() : [];
+                showToast(errors[0] ?? result.message ?? `Não foi possível publicar (erro ${response.status}).`, TOAST_TYPES.ERROR, 8000);
+                button.disabled = false;
+                return;
             }
 
-            sentApk = { file, uploadId };
-
-            status.textContent = 'Validando o APK…';
-            const data = new FormData();
-            data.append('upload_id', uploadId);
-            data.append('release_notes', document.getElementById('apk-notes').value);
-            data.append('password', password.value);
-            const result = await sendApk(form.dataset.publishUrl, data);
-
-            status.textContent = '';
             showToast(result.message, TOAST_TYPES.SUCCESS);
             setTimeout(() => location.reload(), 1200);
-        } catch (error) {
-            if (!error.wrongPassword) sentApk = null;
-            status.textContent = '';
-            showToast(error.message, TOAST_TYPES.ERROR, 8000);
+        } catch {
+            showToast('Sem resposta do servidor. Recarregue a página para ver se o APK foi publicado.', TOAST_TYPES.ERROR, 8000);
             button.disabled = false;
         } finally {
+            status.textContent = '';
             password.value = '';
         }
     });

@@ -331,8 +331,6 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(functio
     Route::put('/app-versions/{platform}', [AdminAppVersionController::class, 'update'])
         ->whereIn('platform', ['ios', 'android'])
         ->name('admin.app-versions.update');
-    Route::post('/app-versions/android/apk/parts', [AdminAppVersionController::class, 'uploadApk'])
-        ->name('admin.app-versions.apk.upload');
     Route::post('/app-versions/android/apk', [AdminAppVersionController::class, 'publishApk'])
         ->middleware('throttle:10,1')
         ->name('admin.app-versions.apk.publish');

@@ -4,79 +4,60 @@ namespace App\Services;
 
 use App\Exceptions\InvalidApkException;
 use App\Models\AppVersion;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Recebe o APK em partes, valida e publica como a versão Android em produção.
+ * Valida e publica, como a versão Android em produção, o APK colocado manualmente no
+ * servidor, na pasta storage/app/private/apk-uploads (FTP, SSH ou gerenciador de arquivos).
  * Os arquivos ficam no disco privado; o download passa pelo AppDownloadController.
  */
 class ApkReleaseService
 {
-    private const UPLOAD_DIR = 'apk-uploads';
+    public const UPLOAD_DIR = 'apk-uploads';
 
     private const RELEASE_DIR = 'app-releases';
 
     public function __construct(private ApkInspector $inspector) {}
 
     /**
-     * Acrescenta uma parte ao envio. As partes chegam em ordem: $offset é o total já recebido.
+     * APKs que aguardam publicação.
      *
-     * @return int bytes recebidos até agora
+     * @return list<array{name: string, size: int, modified_at: int}>
      */
-    public function append(int $userId, string $uploadId, int $offset, UploadedFile $chunk): int
+    public function pending(): array
     {
-        if ($offset === 0) {
-            $this->discardOldUploads();
-        }
-
-        $path = $this->uploadPath($userId, $uploadId);
-        Storage::makeDirectory(self::UPLOAD_DIR);
-
-        $file = fopen(Storage::path($path), 'cb');
-
-        try {
-            flock($file, LOCK_EX);
-            fseek($file, 0, SEEK_END);
-
-            if (ftell($file) !== $offset) {
-                throw new InvalidApkException('O envio foi interrompido. Envie o arquivo de novo.');
-            }
-
-            if ($offset + $chunk->getSize() > config('mobile.apk.max_mb') * 1024 * 1024) {
-                throw new InvalidApkException('O APK deve ter no máximo '.config('mobile.apk.max_mb').' MB.');
-            }
-
-            fwrite($file, $chunk->getContent());
-
-            return ftell($file);
-        } finally {
-            fclose($file);
-        }
+        return array_map(fn (string $path) => [
+            'name' => basename($path),
+            'size' => Storage::size($path),
+            'modified_at' => Storage::lastModified($path),
+        ], $this->pendingPaths());
     }
 
     /**
-     * Valida o arquivo enviado e o publica no lugar do atual.
+     * Valida o arquivo da pasta e o publica no lugar do atual. Um arquivo recusado
+     * continua na pasta, para ser substituído.
      *
      * @throws InvalidApkException
      */
-    public function publish(int $userId, string $uploadId, ?string $notes): AppVersion
+    public function publish(int $userId, ?string $notes): AppVersion
     {
-        $upload = $this->uploadPath($userId, $uploadId);
+        $pending = $this->pendingPaths();
 
-        if (! Storage::exists($upload)) {
-            throw new InvalidApkException('Arquivo não encontrado. Envie o APK de novo.');
+        if (count($pending) !== 1) {
+            throw new InvalidApkException($pending
+                ? 'Há mais de um APK na pasta. Deixe só o que será publicado.'
+                : 'Nenhum APK encontrado na pasta do servidor.');
         }
 
+        $upload = $pending[0];
         $version = AppVersion::forPlatform('android');
 
         try {
             $apk = $this->inspector->inspect(Storage::path($upload));
             $this->ensureAllowed($version, $apk);
         } catch (InvalidApkException $e) {
-            Storage::delete($upload);
             Log::warning('APK recusado', ['user_id' => $userId, 'reason' => $e->getMessage()]);
 
             throw $e;
@@ -84,7 +65,10 @@ class ApkReleaseService
 
         $previous = $version->apk_path;
         $path = self::RELEASE_DIR.'/'.Str::uuid().'.apk';
-        Storage::move($upload, $path);
+
+        if (! Storage::move($upload, $path)) {
+            throw new InvalidApkException('O servidor não conseguiu mover o APK. Confira as permissões da pasta storage/app/private.');
+        }
 
         $version->fill([
             'latest_version' => $apk['version_name'],
@@ -105,6 +89,15 @@ class ApkReleaseService
         Log::info('APK publicado', ['user_id' => $userId, ...$apk]);
 
         return $version;
+    }
+
+    /** @return list<string> */
+    private function pendingPaths(): array
+    {
+        return array_values(array_filter(
+            Storage::files(self::UPLOAD_DIR),
+            fn (string $path) => str_ends_with(strtolower($path), '.apk'),
+        ));
     }
 
     private function ensureAllowed(AppVersion $version, array $apk): void
@@ -137,19 +130,5 @@ class ApkReleaseService
         if (AppVersion::isLower($apk['version_name'], $version->min_version)) {
             throw new InvalidApkException("A versão do APK ({$apk['version_name']}) é menor que a mínima exigida ({$version->min_version}).");
         }
-    }
-
-    private function discardOldUploads(): void
-    {
-        foreach (Storage::files(self::UPLOAD_DIR) as $file) {
-            if (Storage::lastModified($file) < now()->subDay()->getTimestamp()) {
-                Storage::delete($file);
-            }
-        }
-    }
-
-    private function uploadPath(int $userId, string $uploadId): string
-    {
-        return self::UPLOAD_DIR."/{$userId}-".strtolower($uploadId).'.part';
     }
 }

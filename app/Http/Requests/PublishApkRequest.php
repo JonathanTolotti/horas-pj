@@ -14,7 +14,6 @@ class PublishApkRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'upload_id' => ['required', 'uuid'],
             'release_notes' => ['nullable', 'string', 'max:2000'],
             // Uma sessão aberta não basta para distribuir um app a todos os usuários
             'password' => ['required', 'current_password'],
@@ -24,7 +23,6 @@ class PublishApkRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'upload_id.*' => 'Envio inválido. Recarregue a página e tente de novo.',
             'release_notes.max' => 'As novidades devem ter no máximo 2000 caracteres.',
             'password.required' => 'Confirme sua senha para publicar.',
             'password.current_password' => 'Senha incorreta.',

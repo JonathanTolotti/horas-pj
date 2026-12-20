@@ -2,9 +2,7 @@
 
 use App\Models\AppVersion;
 use App\Models\User;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /** Par de chaves e certificado para assinar APKs de teste. */
 function apkKey(string $cn = 'Horas PJ'): array
@@ -95,17 +93,12 @@ function makeApk(array $options = []): string
     return $parts[0].$block.$parts[1].substr_replace($parts[2], pack('V', $cdAt + strlen($block)), 16, 4);
 }
 
+/** Coloca o APK na pasta do servidor e publica pelo painel. */
 function publishApk(string $apk, array $data = [])
 {
-    $id = (string) Str::uuid();
-    foreach (str_split($apk, 768 * 1024) as $i => $part) {
-        test()->post('/admin/app-versions/android/apk/parts', [
-            'upload_id' => $id, 'offset' => $i * 768 * 1024,
-            'chunk' => UploadedFile::fake()->createWithContent('parte', $part),
-        ], ['Accept' => 'application/json'])->assertOk();
-    }
+    Storage::put('apk-uploads/app.apk', $apk);
 
-    return test()->postJson('/admin/app-versions/android/apk', ['upload_id' => $id, 'password' => 'password', ...$data]);
+    return test()->postJson('/admin/app-versions/android/apk', ['password' => 'password', ...$data]);
 }
 
 beforeEach(function () {
@@ -171,11 +164,11 @@ test('nova versão substitui o arquivo anterior', function () {
         ->and(AppVersion::sole()->apk_version)->toBe('1.2.0');
 });
 
-test('recusa APK inválido e descarta o arquivo', function (Closure $apk, string $message) {
+test('recusa APK inválido e o mantém na pasta', function (Closure $apk, string $message) {
     publishApk($apk())->assertUnprocessable()->assertJsonPath('message', fn ($m) => str_contains($m, $message));
 
     expect(AppVersion::count())->toBe(0)
-        ->and(Storage::allFiles())->toBeEmpty();
+        ->and(Storage::allFiles())->toBe(['apk-uploads/app.apk']);
 })->with([
     'não é APK' => [fn () => 'MZ programa qualquer', 'não é um APK'],
     'zip comum' => [fn () => makeApk(['dex' => false]), 'não é um APK completo'],
@@ -213,28 +206,34 @@ test('o certificado configurado vale já no primeiro APK', function () {
     publishApk(makeApk())->assertOk();
 });
 
-test('senha errada não publica e mantém o envio para nova tentativa', function () {
+test('senha errada não publica e mantém o arquivo para nova tentativa', function () {
     publishApk(makeApk(), ['password' => 'errada'])->assertJsonValidationErrors('password');
 
     expect(AppVersion::count())->toBe(0)
         ->and(Storage::files('apk-uploads'))->toHaveCount(1);
 });
 
-test('partes fora de ordem ou acima do limite são recusadas', function () {
-    $send = fn (int $offset) => $this->post('/admin/app-versions/android/apk/parts', [
-        'upload_id' => (string) Str::uuid(), 'offset' => $offset,
-        'chunk' => UploadedFile::fake()->createWithContent('parte', str_repeat('a', 2000)),
-    ], ['Accept' => 'application/json']);
+test('só publica com exatamente um APK na pasta', function () {
+    $publish = fn () => $this->postJson('/admin/app-versions/android/apk', ['password' => 'password']);
 
-    $send(500)->assertUnprocessable();
-    config(['mobile.apk.max_mb' => 0]);
-    $send(0)->assertUnprocessable();
+    $this->get('/admin/app-versions')->assertOk()->assertSee('Nenhum APK na pasta.');
+    Storage::put('apk-uploads/leia-me.txt', 'x');
+    $publish()->assertUnprocessable()->assertJsonPath('message', 'Nenhum APK encontrado na pasta do servidor.');
+
+    Storage::put('apk-uploads/horas-1.1.0.APK', makeApk());
+    $this->get('/admin/app-versions')->assertSee('horas-1.1.0.APK')->assertDontSee('Nenhum APK na pasta.');
+
+    Storage::put('apk-uploads/outro.apk', 'x');
+    $publish()->assertUnprocessable()->assertJsonPath('message', fn ($m) => str_contains($m, 'mais de um APK'));
+
+    Storage::delete('apk-uploads/outro.apk');
+    $publish()->assertOk();
+    Storage::assertExists('apk-uploads/leia-me.txt');
 });
 
-test('só admin envia e publica', function () {
+test('só admin publica', function () {
     $this->actingAs(User::factory()->create(['is_admin' => false]));
 
-    $this->postJson('/admin/app-versions/android/apk/parts')->assertForbidden();
     $this->postJson('/admin/app-versions/android/apk')->assertForbidden();
 });
 

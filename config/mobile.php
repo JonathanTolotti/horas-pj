@@ -10,7 +10,6 @@ return [
     // APK distribuído pelo site
     'apk' => [
         'package' => 'br.com.horaspj.app',
-        'max_mb' => 250,
 
         // SHA-256 do certificado de assinatura. Sem ele, o primeiro APK publicado
         // define o certificado aceito nos próximos.
