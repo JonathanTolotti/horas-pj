@@ -353,7 +353,12 @@
                             @foreach($tokens as $token)
                                 @php $abilities = $token->abilities ?? ['*']; @endphp
                                 <tr class="text-gray-300 hover:bg-gray-800/20 transition-colors" id="token-row-{{ $token->id }}">
-                                    <td class="px-4 py-3 font-medium">{{ $token->name }}</td>
+                                    <td class="px-4 py-3 font-medium">
+                                        {{ $token->name }}
+                                        @if($token->app_version)
+                                            <p class="text-xs text-gray-400 font-normal">App {{ $token->app_version }} ({{ \App\Models\AppVersion::PLATFORMS[$token->app_platform] ?? $token->app_platform }})</p>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-3 text-xs text-gray-400 hidden md:table-cell">
                                         {{ $token->created_at->format('d/m/Y H:i') }}
                                     </td>

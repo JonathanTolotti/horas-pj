@@ -18,6 +18,8 @@ class AdminAppVersionController extends Controller
         return view('admin.app-versions.index', [
             'versions' => collect(AppVersion::PLATFORMS)
                 ->map(fn (string $label, string $platform) => AppVersion::forPlatform($platform)),
+            'usage' => collect(AppVersion::PLATFORMS)
+                ->map(fn (string $label, string $platform) => AppVersion::inUse($platform)),
         ]);
     }
 

@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Versão do app mobile publicada em cada loja.
@@ -14,6 +16,9 @@ class AppVersion extends Model
 
     /** Formato aceito no cadastro: major.minor.patch */
     public const VERSION_REGEX = '/^\d{1,4}\.\d{1,4}\.\d{1,4}$/';
+
+    /** Período considerado na lista de versões em uso. */
+    public const USAGE_DAYS = 30;
 
     protected $fillable = [
         'platform',
@@ -81,6 +86,24 @@ class AppVersion extends Model
                 'release_notes' => $version->release_notes,
             ];
         });
+    }
+
+    /**
+     * Versões usadas nos últimos dias, da mais nova para a mais antiga.
+     *
+     * @return Collection<int, object{app_version: string, users: int}>
+     */
+    public static function inUse(string $platform, int $days = self::USAGE_DAYS): Collection
+    {
+        return PersonalAccessToken::query()
+            ->where('app_platform', $platform)
+            ->where('last_used_at', '>=', now()->subDays($days))
+            ->groupBy('app_version')
+            ->selectRaw('app_version, count(distinct tokenable_id) as users')
+            ->toBase()
+            ->get()
+            ->sort(fn (object $a, object $b) => self::parts($b->app_version) <=> self::parts($a->app_version))
+            ->values();
     }
 
     /**

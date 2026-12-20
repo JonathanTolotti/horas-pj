@@ -61,6 +61,46 @@
             @endforeach
         </div>
 
+        <section class="bg-gray-900 border border-gray-700 rounded-xl p-6 space-y-4">
+            <div>
+                <h2 class="text-lg font-semibold text-white">Versões em uso</h2>
+                <p class="text-sm text-gray-400 mt-1">Usuários que abriram o app nos últimos {{ \App\Models\AppVersion::USAGE_DAYS }} dias, pela última versão usada em cada aparelho. Quem usa dois aparelhos pode aparecer em mais de uma versão.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                @foreach($versions as $platform => $version)
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-300 mb-2">{{ \App\Models\AppVersion::PLATFORMS[$platform] }}</h3>
+                        @if($usage[$platform]->isEmpty())
+                            <p class="text-sm text-gray-400">Nenhum uso registrado.</p>
+                        @else
+                            <table class="w-full text-sm">
+                                <thead class="text-gray-400 text-xs">
+                                    <tr>
+                                        <th class="py-2 text-left">Versão</th>
+                                        <th class="py-2 text-right">Usuários</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-700/50">
+                                    @foreach($usage[$platform] as $row)
+                                        <tr class="text-gray-300">
+                                            <td class="py-2">
+                                                {{ $row->app_version }}
+                                                @if(\App\Models\AppVersion::isLower($row->app_version, $version->min_version))
+                                                    <span class="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">Bloqueada</span>
+                                                @endif
+                                            </td>
+                                            <td class="py-2 text-right">{{ $row->users }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
         @php($android = $versions['android'])
         <form
             id="apk-form"

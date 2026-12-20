@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\TimeEntryController;
 use App\Http\Controllers\Api\V1\TrackingController;
 use App\Http\Middleware\EnsureMobileAppVersion;
+use App\Http\Middleware\RecordMobileAppVersion;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -35,7 +36,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:mobile-register');
     });
 
-    Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:api', RecordMobileAppVersion::class])->group(function () {
 
         // --------------------------------------------------------------
         // Liberado mesmo com e-mail não confirmado

@@ -362,7 +362,7 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 - [x] Distribuição do APK pelo site (`/baixar-app`), com envio e validação no painel admin
 - [ ] Link da App Store no painel admin (depende do APP_ID)
 - [x] **B4** Exclusão de conta (`DELETE /me`) + página pública `/excluir-conta` (testes em `AccountDeletionTest`)
-- [ ] **B16** Registro de `X-App-Version`/`X-Platform`
+- [x] **B16** Registro de `X-App-Version`/`X-Platform` no token + "Versões em uso" no painel admin (testes em `AppVersionUsageTest`)
 - [ ] **B17** Documentação em `resources/views/api-docs.blade.php`
 - [ ] Usuário demo premium com e-mail verificado na homologação (para a revisão da Apple e os testes E2E)
 
@@ -406,6 +406,8 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 | 2026-12-20 | B4: site e API usam o mesmo `AccountDeletionService`, que também apaga arquivos, tokens, sessões e pedidos de redefinição de senha | Essas partes não saem pela cascata do banco |
 | 2026-12-20 | B4: `payment_logs` é mantido sem vínculo com o usuário | Registros de pagamento, como informa a política de privacidade |
 | 2026-12-20 | B4: `DELETE /me` funciona em versão bloqueada do app e aceita qualquer token do usuário, pois exige a senha | Excluir a conta não pode depender de atualizar o app |
+| 2026-12-20 | B16: plataforma e versão ficam em `personal_access_tokens` (`app_platform`, `app_version`), gravadas só quando mudam | Cada login do app tem o seu token; sem histórico nem tabela extra |
+| 2026-12-20 | B16: uma versão bloqueada (426) não atualiza o registro, pois a recusa vem antes da autenticação | Continua valendo a última versão aceita; some da lista após 30 dias sem uso |
 
 ---
 
