@@ -16,6 +16,7 @@ class StopTrackingRequest extends FormRequest
     {
         return [
             'save' => ['sometimes', 'boolean'],
+            'client_uuid' => ['nullable', 'uuid'],
             // A comparação com o início do cronômetro fica no TrackingService
             'stopped_at' => [
                 'nullable', 'date',
@@ -28,6 +29,7 @@ class StopTrackingRequest extends FormRequest
     {
         return [
             'save.boolean' => 'O campo "save" deve ser verdadeiro ou falso.',
+            'client_uuid.uuid' => 'Identificador do cronômetro inválido.',
             'stopped_at.date' => 'Horário de término inválido.',
             'stopped_at.before_or_equal' => 'O horário de término não pode estar no futuro.',
         ];

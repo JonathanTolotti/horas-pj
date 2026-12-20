@@ -67,6 +67,17 @@ describe('cronômetro com horário do aparelho', function () {
         expect(ActiveTracking::count())->toBe(0);
     });
 
+    test('parada atrasada de outro cronômetro não encerra o atual', function () {
+        $this->postJson('/api/v1/tracking/start', ['client_uuid' => $this->uuid]);
+
+        $this->postJson('/api/v1/tracking/stop', ['client_uuid' => (string) Str::uuid(), 'save' => false])
+            ->assertNotFound();
+        expect(ActiveTracking::count())->toBe(1);
+
+        $this->postJson('/api/v1/tracking/stop', ['client_uuid' => $this->uuid, 'save' => false])->assertOk();
+        expect(ActiveTracking::count())->toBe(0);
+    });
+
     test('stopped_at inválido é recusado e mantém o cronômetro', function (string $stoppedAt) {
         $this->postJson('/api/v1/tracking/start', ['started_at' => '2026-03-18T08:00:00-03:00']);
 

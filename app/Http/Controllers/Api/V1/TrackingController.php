@@ -49,10 +49,16 @@ class TrackingController extends Controller
     /**
      * Para o cronômetro. Com "save": false, apenas encerra (o app cria o lançamento).
      * Sem o parâmetro, aplica o auto-save das configurações, como a web.
+     * Com "client_uuid", só encerra o cronômetro correspondente (senão, 404).
      */
     public function stop(StopTrackingRequest $request): JsonResponse
     {
-        $result = $this->tracking->stop($request->user()->id, $request->stoppedAt(), $request->boolean('save', true));
+        $result = $this->tracking->stop(
+            $request->user()->id,
+            $request->stoppedAt(),
+            $request->boolean('save', true),
+            $request->validated('client_uuid'),
+        );
 
         if (! $result) {
             return response()->json(['message' => 'Nenhum cronômetro ativo.'], 404);

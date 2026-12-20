@@ -13,6 +13,7 @@ use App\Http\Controllers\InvoiceEntryController;
 use App\Http\Controllers\InvoiceXmlController;
 use App\Http\Controllers\SupervisorController;
 use App\Http\Controllers\SupervisorAccessController;
+use App\Http\Controllers\AdminAppVersionController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\MonthlyAdjustmentController;
@@ -312,6 +313,12 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(functio
     Route::put('/tickets/{ticket}/status', [AdminTicketController::class, 'updateStatus'])->name('admin.tickets.status');
 
     Route::post('/backup', [AdminController::class, 'runBackup'])->name('admin.backup.run');
+
+    // Versões do app mobile
+    Route::get('/app-versions', [AdminAppVersionController::class, 'index'])->name('admin.app-versions.index');
+    Route::put('/app-versions/{platform}', [AdminAppVersionController::class, 'update'])
+        ->whereIn('platform', ['ios', 'android'])
+        ->name('admin.app-versions.update');
 
     Route::get('/changelogs', [ChangelogController::class, 'adminIndex'])->name('admin.changelogs.index');
     Route::post('/changelogs', [ChangelogController::class, 'store'])->name('admin.changelogs.store');

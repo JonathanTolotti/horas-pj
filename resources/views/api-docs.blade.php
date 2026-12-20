@@ -495,7 +495,7 @@ curl -X GET {{ config('app.url') }}/api/v1/me \
                     <span class="path">/api/v1/tracking/stop</span>
                     <span class="badge-free">Grátis</span>
                 </div>
-                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Para o tracking. Se o salvamento automático estiver ligado nas configurações, cria o lançamento; envie <code>save: false</code> para apenas encerrar. Campo opcional: <code>stopped_at</code> (ISO 8601).</p>
+                <p style="color: #64748b; font-size: 13px; margin-top: 0.75rem;">Para o tracking. Se o salvamento automático estiver ligado nas configurações, cria o lançamento; envie <code>save: false</code> para apenas encerrar. Campos opcionais: <code>stopped_at</code> (ISO 8601) e <code>client_uuid</code>, que só encerra o tracking correspondente (senão, <code>HTTP 404</code>).</p>
                 <div class="code-block" style="margin-top: 1rem;">
 <span class="comment">// Resposta 200</span>
 {

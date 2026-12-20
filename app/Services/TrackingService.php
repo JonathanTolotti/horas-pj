@@ -53,18 +53,19 @@ class TrackingService
      * Para o cronômetro. Com $save = true e o auto-save ligado nas configurações,
      * cria os lançamentos (divididos por dia quando o intervalo passa da meia-noite).
      *
-     * Retorna null se não houver cronômetro ativo.
+     * Retorna null se não houver cronômetro ativo ou se, com $clientUuid, o ativo for outro
+     * (uma parada atrasada do aparelho não pode encerrar o cronômetro iniciado depois).
      *
      * @return array{
      *     date: string, start_time: string, started_at: Carbon, stopped_at: Carbon, end_time: string,
      *     crossed_midnight: bool, auto_saved: bool, entries: TimeEntry[], month_reference: ?string, project: ?Project
      * }|null
      */
-    public function stop(int $userId, ?Carbon $stoppedAt = null, bool $save = true): ?array
+    public function stop(int $userId, ?Carbon $stoppedAt = null, bool $save = true, ?string $clientUuid = null): ?array
     {
         $tracking = ActiveTracking::getForUser($userId);
 
-        if (! $tracking) {
+        if (! $tracking || ($clientUuid && $tracking->client_uuid !== $clientUuid)) {
             return null;
         }
 

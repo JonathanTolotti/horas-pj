@@ -28,8 +28,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureTwoFactorAuthenticated::class);
 
-        // Primeiro do grupo, para o header sair também nos erros (401, 429...)
-        $middleware->prependToGroup('api', \App\Http\Middleware\AddServerTimeHeader::class);
+        // Primeiros do grupo: o header sai também nos erros (401, 429...) e a versão é
+        // conferida antes da autenticação
+        $middleware->prependToGroup('api', [
+            \App\Http\Middleware\AddServerTimeHeader::class,
+            \App\Http\Middleware\EnsureMobileAppVersion::class,
+        ]);
 
         // Excluir webhook do CSRF
         $middleware->validateCsrfTokens(except: [

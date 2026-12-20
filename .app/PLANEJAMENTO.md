@@ -112,7 +112,7 @@ PUT    /api/v1/time-entries/{id}                   → TimeEntry (v1.1, mas cria
 PUT    /api/v1/monthly-adjustments/{month}         { hourly_rate, extra_value, discount_value } → { data: { stats } }
 POST   /api/v1/on-call/recalculate?month=          → { data: { periods_updated } }
 POST   /api/v1/tracking/start { started_at?, client_uuid }   → aceita horário do aparelho (offline, seção 5.3)
-POST   /api/v1/tracking/stop  { stopped_at?, save: false }   → encerra sem auto-save (seção 5.1)
+POST   /api/v1/tracking/stop  { stopped_at?, client_uuid?, save: false }   → encerra sem auto-save (seção 5.1)
 POST   /api/v1/devices  { token, platform }        (v1.1)
 DELETE /api/v1/devices/{token}                     (v1.1)
 ```
@@ -292,7 +292,7 @@ O app compara a própria versão com a de produção e bloqueia (abaixo de `min_
 ```ts
 export type AppConfig = {
   platform: 'ios' | 'android'; latest_version: string; min_version: string;
-  store_url: string; release_notes: string | null; privacy_url: string; terms_url: string; server_time: string;
+  store_url: string | null; release_notes: string | null; privacy_url: string | null; terms_url: string | null; server_time: string;
 };
 ```
 - iOS `store_url`: `https://apps.apple.com/app/id{APP_ID}`; para abrir direto na App Store use `itms-apps://apps.apple.com/app/id{APP_ID}`. Android: `market://details?id=br.com.horaspj.app` com fallback para a URL https.
@@ -317,7 +317,7 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 | Recalcular sobreaviso | `POST /on-call/recalculate?month=` | 200 |
 | Ajustes do ciclo | `PUT /monthly-adjustments/{month}` | 200 (última escrita vence) |
 | Iniciar cronômetro | `POST /tracking/start { client_uuid, started_at }` | 201 / 200 com o mesmo `client_uuid` (B26) |
-| Parar cronômetro | `POST /tracking/stop { stopped_at, save: false }` | 200, ou **404** (já parado) (B27) |
+| Parar cronômetro | `POST /tracking/stop { client_uuid, stopped_at, save: false }` | 200, ou **404** (já parado ou outro cronômetro ativo) (B27) |
 
 - Toda requisição de escrita leva `Idempotency-Key: {uuid da operação}` (B24): a mesma chave nunca pode ser executada duas vezes.
 - O app trata **409/422** como conflito (mostra a `message` ao usuário para corrigir ou descartar). Por isso, as mensagens de erro precisam ser **claras e em português**, como já são nos Form Requests.
@@ -350,13 +350,15 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 - [x] **B11, B12** Ajustes do ciclo e recalcular sobreaviso na API
 - [x] Testes Pest escritos em `tests/Feature/Api/` (seção 3.7). **Pendente: rodar `php artisan test`**
 
-### Fase 1b: Versão e offline (≈ 1 semana)
-- [ ] **B7, B20, B21, B22** `GET /app/config`, `app_versions`, tela no admin, comando `mobile:release`, middleware 426
+### Fase 1b: Versão e offline (≈ 1 semana): implementada em 2026-12-20
+- [x] **B7, B20, B21, B22** `GET /app/config`, `app_versions`, tela no admin, comando `mobile:release`, middleware 426
 - [x] **B23, B24, B25** `client_uuid`, idempotência, deletes tolerantes
 - [x] **B26, B27, B29** Cronômetro com horário do cliente, `save=false`, `X-Server-Time`
-- [ ] Testes Pest correspondentes (`IdempotencyTest` e `OfflineTrackingTest` escritos; falta `AppVersionTest`)
+- [x] Testes Pest correspondentes (`IdempotencyTest`, `OfflineTrackingTest`, `AppVersionTest`)
 
 ### Antes de publicar o app
+- [ ] Páginas públicas de política de privacidade e termos de uso (`MOBILE_PRIVACY_URL`, `MOBILE_TERMS_URL`)
+- [ ] Link da App Store no painel admin (depende do APP_ID)
 - [ ] **B4** Exclusão de conta + página web "Como excluir sua conta"
 - [ ] **B16** Registro de `X-App-Version`/`X-Platform`
 - [ ] **B17** Documentação em `resources/views/api-docs.blade.php`
@@ -391,6 +393,10 @@ O app guarda as alterações feitas sem internet numa fila local (outbox) e as e
 | 2026-12-20 | B24 vale para todas as escritas com e-mail verificado, inclusive as que têm `client_uuid` | Uma regra só; o `client_uuid` cobre o reenvio depois de 24 h |
 | 2026-12-20 | B26: cronômetro iniciado na web (sem `client_uuid`) também gera 409 para o app | É outro cronômetro; o usuário escolhe qual manter |
 | 2026-12-20 | B27: `stopped_at` igual ao `started_at` é aceito | Iniciar e parar no mesmo segundo não deve virar conflito |
+| 2026-12-20 | B27: `POST /tracking/stop` aceita `client_uuid`; se o cronômetro ativo for outro → 404 | Uma parada offline atrasada não pode encerrar o cronômetro iniciado depois |
+| 2026-12-20 | B20: sem seeder; plataforma ainda não cadastrada usa os valores de `config/mobile.php` (1.0.0) | Funciona em produção sem passo extra |
+| 2026-12-20 | B22: a versão é conferida antes da autenticação; versão em formato desconhecido não bloqueia | O login de uma versão antiga já recebe 426 |
+| 2026-12-20 | `store_url`, `privacy_url` e `terms_url` podem vir `null` em `/app/config` | As páginas e o link da App Store ainda não existem |
 
 ---
 

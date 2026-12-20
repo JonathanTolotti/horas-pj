@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -10,9 +11,15 @@ use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\TimeEntryController;
 use App\Http\Controllers\Api\V1\TrackingController;
+use App\Http\Middleware\EnsureMobileAppVersion;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+
+    // Versão em produção e links do app (público; liberado para versões bloqueadas)
+    Route::get('/app/config', AppConfigController::class)
+        ->middleware('throttle:api')
+        ->withoutMiddleware(EnsureMobileAppVersion::class);
 
     // ------------------------------------------------------------------
     // Autenticação do app mobile (público)
@@ -34,7 +41,8 @@ Route::prefix('v1')->group(function () {
         // Liberado mesmo com e-mail não confirmado
         // --------------------------------------------------------------
         Route::get('/me', [MeController::class, 'show']);
-        Route::post('/auth/logout', [AuthController::class, 'logout']);
+        Route::post('/auth/logout', [AuthController::class, 'logout'])
+            ->withoutMiddleware(EnsureMobileAppVersion::class);
         Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
             ->middleware('throttle:mobile-verification');
 
